@@ -3,103 +3,153 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Jogo da Cobrinha Realista</title>
+<title>Cobrinha 3D</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:linear-gradient(180deg,#123524,#071a10);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
-  h1{color:#a7e08b;margin:8px 0;text-shadow:0 2px 6px #000}
+  body{background:linear-gradient(180deg,#0e2a1a,#05130b);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;overflow:hidden}
+  h1{color:#a7e08b;margin:6px 0;text-shadow:0 2px 8px #000}
   #placar{font-size:20px;margin-bottom:10px}
-  canvas{border:4px solid #3d2b16;border-radius:12px;max-width:94vw;height:auto;touch-action:none;box-shadow:0 12px 30px rgba(0,0,0,.55)}
-  button{background:#57a639;color:#fff;border:0;border-radius:8px;padding:12px 26px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4)}
-  .controles{display:grid;grid-template-columns:76px 76px 76px;gap:8px;margin-top:16px;user-select:none;-webkit-user-select:none}
-  .controles button{margin:0;padding:20px 0;font-size:28px;background:rgba(87,166,57,.85);border:2px solid rgba(255,255,255,.35);touch-action:none}
-  .controles button:active{background:#a7e08b;color:#123524}
-  .controles .vazio{background:transparent;box-shadow:none}
+  #palco{width:min(94vw,560px);aspect-ratio:1;border:4px solid #3d2b16;border-radius:14px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.6);touch-action:none}
+  #palco canvas{display:block}
+  button{background:#57a639;color:#fff;border:0;border-radius:8px;padding:13px 30px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
   p{margin-top:12px;color:#d8eccb;text-align:center}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
+</script>
 </head>
 <body>
-<h1>🐍 Cobrinha Realista</h1>
+<h1>🐍 Cobrinha 3D</h1>
 <div id="placar">Pontos: 0 &nbsp;|&nbsp; Recorde: 0</div>
-<canvas id="jogo" width="480" height="480"></canvas>
+<div id="palco"></div>
 <button id="iniciar">▶ Jogar</button>
-<div class="controles">
-  <span class="vazio"></span><button data-dir="cima">⬆</button><span class="vazio"></span>
-  <button data-dir="esquerda">⬅</button><button data-dir="baixo">⬇</button><button data-dir="direita">➡</button>
-</div>
-<p>No celular: deslize o dedo em qualquer direção na tela do jogo, segure e arraste para virar, ou use o controle touch abaixo. No teclado: setas ou WASD.</p>
-<script>
-const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
-const TAM=24,CEL=canvas.width/TAM;
-// grama pré-renderizada com textura
-const grama=document.createElement('canvas');grama.width=grama.height=480;
-(function(){const g=grama.getContext('2d');
-  for(let y=0;y<CEL;y++)for(let x=0;x<CEL;x++){g.fillStyle=(x+y)%2?'#2e6b34':'#357a3c';g.fillRect(x*TAM,y*TAM,TAM,TAM)}
-  for(let i=0;i<2600;i++){const x=Math.random()*480,y=Math.random()*480;g.strokeStyle=`rgba(${20+Math.random()*60|0},${90+Math.random()*80|0},30,.55)`;g.beginPath();g.moveTo(x,y);g.lineTo(x+(Math.random()*4-2),y-3-Math.random()*5);g.stroke()}
-  for(let i=0;i<26;i++){const x=Math.random()*480,y=Math.random()*480;g.fillStyle='rgba(0,0,0,.16)';g.beginPath();g.ellipse(x,y,12+Math.random()*26,7+Math.random()*14,Math.random()*3,0,7);g.fill()}
-})();
-let cobra,dir,proxDir,comida,pontos,recorde=+(localStorage.getItem('recordeCobrinha')||0),timer=null,velocidade,quadro=0;
-function novaComida(){do{comida={x:Math.floor(Math.random()*CEL),y:Math.floor(Math.random()*CEL)}}while(cobra.some(p=>p.x===comida.x&&p.y===comida.y))}
-function desenharMaca(cx,cy){
-  ctx.save();ctx.translate(cx,cy);
-  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(2,9,10,4,0,0,7);ctx.fill();
-  const grad=ctx.createRadialGradient(-4,-5,2,0,0,12);grad.addColorStop(0,'#ff8a7a');grad.addColorStop(.45,'#e63946');grad.addColorStop(1,'#8f1622');
-  ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,-6);
-  ctx.bezierCurveTo(-11,-11,-13,2,-7,8);ctx.bezierCurveTo(-3,12,3,12,7,8);ctx.bezierCurveTo(13,2,11,-11,0,-6);ctx.fill();
-  ctx.strokeStyle='#5b3a1a';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(0,-6);ctx.quadraticCurveTo(1,-11,4,-13);ctx.stroke();
-  ctx.fillStyle='#3f9e4d';ctx.beginPath();ctx.ellipse(8,-11,6,3,-.5,0,7);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.ellipse(-5,-2,3,5,.5,0,7);ctx.fill();
-  ctx.restore();
+<p>Deslize o dedo na tela para virar a cobra. No teclado: setas ou WASD.</p>
+<script type="module">
+import * as THREE from 'three';
+const CEL=20;
+const palco=document.getElementById('palco');
+const cena=new THREE.Scene();
+cena.background=new THREE.Color(0x87b7d9);
+cena.fog=new THREE.Fog(0x87b7d9,34,58);
+const camera=new THREE.PerspectiveCamera(46,1,0.1,100);
+camera.position.set(0,21,17);camera.lookAt(0,0,1.5);
+const render=new THREE.WebGLRenderer({antialias:true});
+render.shadowMap.enabled=true;render.shadowMap.type=THREE.PCFSoftShadowMap;
+palco.appendChild(render.domElement);
+function ajustar(){const t=palco.clientWidth;render.setSize(t,t);render.setPixelRatio(Math.min(devicePixelRatio,2))}
+ajustar();addEventListener('resize',ajustar);
+// luzes
+cena.add(new THREE.HemisphereLight(0xcfe8ff,0x2e5b2e,0.95));
+const sol=new THREE.DirectionalLight(0xfff2cc,2.1);
+sol.position.set(10,18,7);sol.castShadow=true;
+sol.shadow.mapSize.set(2048,2048);
+sol.shadow.camera.left=-16;sol.shadow.camera.right=16;sol.shadow.camera.top=16;sol.shadow.camera.bottom=-16;
+cena.add(sol);
+// chão de grama com textura gerada
+function texturaGrama(){
+  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
+  for(let y=0;y<CEL;y++)for(let x=0;x<CEL;x++){g.fillStyle=(x+y)%2?'#2e6b34':'#37803f';g.fillRect(x*25.6,y*25.6,25.6,25.6)}
+  for(let i=0;i<9000;i++){const x=Math.random()*512,y=Math.random()*512;g.strokeStyle=`rgba(${25+Math.random()*55|0},${100+Math.random()*85|0},35,.6)`;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*3-1.5,y-2-Math.random()*4);g.stroke()}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
 }
-function desenhar(){
-  quadro++;
-  ctx.drawImage(grama,0,0);
-  desenharMaca(comida.x*TAM+12,comida.y*TAM+12+Math.sin(quadro/6)*1.2);
-  // corpo da cauda para a cabeça, segmentos arredondados com escamas
-  for(let i=cobra.length-1;i>=0;i--){
-    const p=cobra[i],cx=p.x*TAM+12,cy=p.y*TAM+12;
-    const t=i/Math.max(cobra.length-1,1),raio=11.5-t*6.5;
-    ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(cx+2,cy+5,raio,raio*.55,0,0,7);ctx.fill();
-    const grad=ctx.createRadialGradient(cx-raio*.4,cy-raio*.45,1,cx,cy,raio);
-    grad.addColorStop(0,'#9be15d');grad.addColorStop(.55,'#4c9a2a');grad.addColorStop(1,'#1e4d14');
-    ctx.fillStyle=grad;ctx.beginPath();ctx.arc(cx,cy,raio,0,7);ctx.fill();
-    // padrão de escamas / manchas dorsais
-    ctx.fillStyle='rgba(18,64,18,.5)';
-    ctx.beginPath();ctx.ellipse(cx,cy-raio*.25,raio*.55,raio*.38,0,0,7);ctx.fill();
-    ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=1;
-    ctx.beginPath();ctx.arc(cx,cy,raio*.72,Math.PI*1.05,Math.PI*1.75);ctx.stroke();
-  }
-  // cabeça
-  const cab=cobra[0],hx=cab.x*TAM+12,hy=cab.y*TAM+12,ang=Math.atan2(dir.y,dir.x);
-  ctx.save();ctx.translate(hx,hy);ctx.rotate(ang);
-  // língua bifurcada piscando
-  if(quadro%36<14){ctx.strokeStyle='#d90429';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(19,0);ctx.moveTo(19,0);ctx.lineTo(24,-3.5);ctx.moveTo(19,0);ctx.lineTo(24,3.5);ctx.stroke()}
-  const hg=ctx.createRadialGradient(-3,-4,2,0,0,14);hg.addColorStop(0,'#b5e48c');hg.addColorStop(.55,'#57a639');hg.addColorStop(1,'#1e4d14');
-  ctx.fillStyle=hg;ctx.beginPath();ctx.ellipse(1,0,13.5,10.5,0,0,7);ctx.fill();
-  ctx.fillStyle='rgba(18,64,18,.45)';ctx.beginPath();ctx.ellipse(-2,0,7,5.5,0,0,7);ctx.fill();
-  // olhos com brilho
-  [-5.5,5.5].forEach(ey=>{
-    ctx.fillStyle='#f4d35e';ctx.beginPath();ctx.arc(6,ey,3.6,0,7);ctx.fill();
-    ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(6.8,ey,1.15,2.7,0,0,7);ctx.fill();
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(5.2,ey-1.4,1.05,0,7);ctx.fill();
+const chao=new THREE.Mesh(new THREE.BoxGeometry(CEL,0.7,CEL),[
+  new THREE.MeshStandardMaterial({color:0x4a3220}),new THREE.MeshStandardMaterial({color:0x4a3220}),
+  new THREE.MeshStandardMaterial({map:texturaGrama(),roughness:1}),new THREE.MeshStandardMaterial({color:0x3a2818}),
+  new THREE.MeshStandardMaterial({color:0x4a3220}),new THREE.MeshStandardMaterial({color:0x4a3220})]);
+chao.position.y=-0.35;chao.receiveShadow=true;cena.add(chao);
+// cercas de madeira ao redor
+const matMadeira=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.9});
+for(let i=-CEL/2;i<=CEL/2;i+=2){
+  [[i,-CEL/2-.3],[i,CEL/2+.3],[-CEL/2-.3,i],[CEL/2+.3,i]].forEach(([x,z])=>{
+    const poste=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,1.15,7),matMadeira);
+    poste.position.set(x,.55,z);poste.castShadow=true;cena.add(poste);
   });
-  // narinas
-  ctx.fillStyle='rgba(0,0,0,.55)';[-2.6,2.6].forEach(ny=>{ctx.beginPath();ctx.arc(12.4,ny,1,0,7);ctx.fill()});
-  ctx.restore();
+}
+// materiais da cobra
+function texturaEscamas(){
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  g.fillStyle='#4c9a2a';g.fillRect(0,0,256,256);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    const cx=x*32+(y%2?16:0),cy=y*32;
+    const grad=g.createRadialGradient(cx,cy-6,2,cx,cy,20);
+    grad.addColorStop(0,'#9be15d');grad.addColorStop(.7,'#4c9a2a');grad.addColorStop(1,'#1e4d14');
+    g.fillStyle=grad;g.beginPath();g.arc(cx,cy,19,0,Math.PI);g.fill();
+    g.strokeStyle='rgba(15,50,15,.55)';g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const matCorpo=new THREE.MeshStandardMaterial({map:texturaEscamas(),roughness:.38,metalness:.05});
+const matCabeca=new THREE.MeshStandardMaterial({map:texturaEscamas(),roughness:.32,metalness:.05});
+const geoSegmento=new THREE.SphereGeometry(0.46,24,18);
+// cabeça 3D
+const cabeca=new THREE.Group();
+const cranio=new THREE.Mesh(new THREE.SphereGeometry(0.56,28,22),matCabeca);
+cranio.scale.set(1.25,0.82,0.95);cranio.castShadow=true;cranio.position.y=0.46;cranio.position.x=0.08;
+cabeca.add(cranio);
+const matOlho=new THREE.MeshStandardMaterial({color:0xf4d35e,roughness:.25});
+const matPupila=new THREE.MeshStandardMaterial({color:0x111111,roughness:.2});
+[-0.3,0.3].forEach(z=>{
+  const olho=new THREE.Mesh(new THREE.SphereGeometry(0.14,18,14),matOlho);
+  olho.position.set(0.42,0.72,z);cabeca.add(olho);
+  const pupila=new THREE.Mesh(new THREE.SphereGeometry(0.065,14,10),matPupila);
+  pupila.scale.set(0.55,1.5,0.8);pupila.position.set(0.53,0.73,z);cabeca.add(pupila);
+  const brilho=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));
+  brilho.position.set(0.5,0.8,z+0.04);cabeca.add(brilho);
+});
+const lingua=new THREE.Group();
+const matLingua=new THREE.MeshStandardMaterial({color:0xd90429,roughness:.4});
+const baseLingua=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.42,6),matLingua);
+baseLingua.rotation.z=Math.PI/2;baseLingua.position.x=0.21;lingua.add(baseLingua);
+[-0.35,0.35].forEach(a=>{
+  const ponta=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.008,0.3,6),matLingua);
+  ponta.rotation.z=Math.PI/2;ponta.rotation.y=a;
+  ponta.position.set(0.52,0,Math.sin(a)*0.14);lingua.add(ponta);
+});
+lingua.position.set(0.72,0.4,0);cabeca.add(lingua);
+cena.add(cabeca);
+// maçã 3D
+const maca=new THREE.Group();
+const corpoMaca=new THREE.Mesh(new THREE.SphereGeometry(0.42,28,22),
+  new THREE.MeshStandardMaterial({color:0xd90429,roughness:.22,metalness:.05}));
+corpoMaca.scale.y=0.92;corpoMaca.position.y=0.4;corpoMaca.castShadow=true;maca.add(corpoMaca);
+const cabinho=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.34,7),matMadeira);
+cabinho.position.set(0.03,0.86,0);cabinho.rotation.z=-0.25;maca.add(cabinho);
+const folha=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10),
+  new THREE.MeshStandardMaterial({color:0x3f9e4d,roughness:.6}));
+folha.scale.set(1.4,0.22,0.65);folha.position.set(0.28,0.9,0);folha.rotation.z=-0.35;folha.castShadow=true;maca.add(folha);
+cena.add(maca);
+// estado do jogo
+let cobra,dir,proxDir,comida,pontos=0,recorde=+(localStorage.getItem('recordeCobrinha')||0),timer=null,velocidade=170,segmentos=[];
+const pos3d=p=>({x:p.x-CEL/2+0.5,z:p.y-CEL/2+0.5});
+function novaComida(){do{comida={x:Math.floor(Math.random()*CEL),y:Math.floor(Math.random()*CEL)}}while(cobra.some(p=>p.x===comida.x&&p.y===comida.y));
+  const m=pos3d(comida);maca.position.set(m.x,0,m.z)}
+function sincronizar(){
+  while(segmentos.length<cobra.length-1){
+    const s=new THREE.Mesh(geoSegmento,matCorpo);s.castShadow=true;cena.add(s);segmentos.push(s);
+  }
+  segmentos.forEach((s,i)=>{
+    if(i<cobra.length-1){const p=pos3d(cobra[i+1]);const t=i/Math.max(cobra.length-2,1);
+      s.visible=true;s.position.set(p.x,0.42,p.z);const esc=1-t*0.55;s.scale.set(esc,esc*0.88,esc);}
+    else s.visible=false;
+  });
+  const h=pos3d(cobra[0]);cabeca.position.set(h.x,0,h.z);
+  cabeca.rotation.y=Math.atan2(-dir.y,dir.x);
   document.getElementById('placar').textContent=`Pontos: ${pontos}  |  Recorde: ${recorde}`;
 }
 function passo(){
   dir=proxDir;
-  const cabeca={x:cobra[0].x+dir.x,y:cobra[0].y+dir.y};
-  if(cabeca.x<0||cabeca.y<0||cabeca.x>=CEL||cabeca.y>=CEL||cobra.some(p=>p.x===cabeca.x&&p.y===cabeca.y)){fim();return}
-  cobra.unshift(cabeca);
-  if(cabeca.x===comida.x&&cabeca.y===comida.y){pontos+=10;novaComida();if(velocidade>70){velocidade-=4;reiniciarTimer()}}
+  const cab={x:cobra[0].x+dir.x,y:cobra[0].y+dir.y};
+  if(cab.x<0||cab.y<0||cab.x>=CEL||cab.y>=CEL||cobra.some(p=>p.x===cab.x&&p.y===cab.y)){fim();return}
+  cobra.unshift(cab);
+  if(cab.x===comida.x&&cab.y===comida.y){pontos+=10;novaComida();if(velocidade>75){velocidade-=5;reiniciarTimer()}}
   else cobra.pop();
-  desenhar();
+  sincronizar();
 }
 function reiniciarTimer(){clearInterval(timer);timer=setInterval(passo,velocidade)}
-function fim(){clearInterval(timer);timer=null;if(pontos>recorde){recorde=pontos;localStorage.setItem('recordeCobrinha',recorde)}desenhar();document.getElementById('iniciar').textContent='🔄 Jogar de novo';alert('Fim de jogo! Você fez '+pontos+' pontos.')}
-function iniciar(){cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;velocidade=160;novaComida();desenhar();reiniciarTimer();document.getElementById('iniciar').textContent='⏸ Pausar'}
+function fim(){clearInterval(timer);timer=null;if(pontos>recorde){recorde=pontos;localStorage.setItem('recordeCobrinha',recorde)}sincronizar();
+  document.getElementById('iniciar').textContent='🔄 Jogar de novo';alert('Fim de jogo! Você fez '+pontos+' pontos.')}
+function iniciar(){cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;velocidade=170;novaComida();sincronizar();reiniciarTimer();
+  document.getElementById('iniciar').textContent='⏸ Pausar'}
 document.getElementById('iniciar').onclick=function(){
   if(timer){clearInterval(timer);timer=null;this.textContent='▶ Continuar'}
   else if(this.textContent.includes('Continuar')){reiniciarTimer();this.textContent='⏸ Pausar'}
@@ -108,34 +158,29 @@ document.getElementById('iniciar').onclick=function(){
 const DIRS={cima:{x:0,y:-1},baixo:{x:0,y:1},esquerda:{x:-1,y:0},direita:{x:1,y:0}};
 function mudar(d){if(!dir)return;const n=DIRS[d];if(n.x===-dir.x&&n.y===-dir.y)return;proxDir=n}
 document.addEventListener('keydown',e=>{const m={ArrowUp:'cima',ArrowDown:'baixo',ArrowLeft:'esquerda',ArrowRight:'direita',w:'cima',s:'baixo',a:'esquerda',d:'direita'}[e.key];if(m){e.preventDefault();mudar(m)}});
-// ===== Sistema touch (substitui as setas, igual ao jogo original) =====
-// 1) Deslizar o dedo (swipe) em qualquer direção sobre a tela do jogo
-// 2) Segurar e arrastar: a cobra vira conforme o dedo se move
-// 3) Controle touch (D-pad) abaixo da tela, com toque e segurar
+// touch: deslizar / arrastar sobre a tela do jogo (sem setas na tela)
 let tx=null,ty=null;
 function gestoTouch(x,y){
   if(tx===null){tx=x;ty=y;return}
-  const dx=x-tx,dy=y-ty,LIMIAR=24; // distância mínima do deslize
+  const dx=x-tx,dy=y-ty,LIMIAR=24;
   if(Math.abs(dx)<LIMIAR&&Math.abs(dy)<LIMIAR)return;
   if(Math.abs(dx)>Math.abs(dy))mudar(dx>0?'direita':'esquerda');
   else mudar(dy>0?'baixo':'cima');
-  tx=x;ty=y; // reinicia o ponto: permite virar várias vezes sem tirar o dedo
+  tx=x;ty=y;
 }
-canvas.addEventListener('touchstart',e=>{e.preventDefault();tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:false});
-canvas.addEventListener('touchmove',e=>{e.preventDefault();gestoTouch(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
-canvas.addEventListener('touchend',e=>{e.preventDefault();tx=ty=null},{passive:false});
-canvas.addEventListener('touchcancel',()=>{tx=ty=null});
-// D-pad touch: responde no toque (sem esperar o clique) e repete se segurar
-document.querySelectorAll('[data-dir]').forEach(b=>{
-  let repetir=null;
-  const apertar=e=>{e.preventDefault();mudar(b.dataset.dir);clearInterval(repetir);repetir=setInterval(()=>mudar(b.dataset.dir),180)};
-  const soltar=()=>clearInterval(repetir);
-  b.addEventListener('touchstart',apertar,{passive:false});
-  b.addEventListener('touchend',soltar);b.addEventListener('touchcancel',soltar);
-  b.addEventListener('mousedown',apertar);b.addEventListener('mouseup',soltar);b.addEventListener('mouseleave',soltar);
-});
-cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;novaComida();desenhar();
-setInterval(()=>{if(!timer)desenhar()},90); // anima língua e maçã mesmo pausado
+palco.addEventListener('touchstart',e=>{e.preventDefault();tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:false});
+palco.addEventListener('touchmove',e=>{e.preventDefault();gestoTouch(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+palco.addEventListener('touchend',e=>{e.preventDefault();tx=ty=null},{passive:false});
+palco.addEventListener('touchcancel',()=>{tx=ty=null});
+// animação: língua, maçã flutuando e render contínuo
+let tempo=0;
+function animar(){requestAnimationFrame(animar);tempo+=0.016;
+  lingua.visible=(tempo%1.6)<0.55;
+  lingua.scale.x=lingua.visible?Math.min(1,(tempo%1.6)/0.12):0.01;
+  maca.position.y=Math.sin(tempo*2.4)*0.07;maca.rotation.y=tempo*0.7;
+  render.render(cena,camera);
+}
+cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;novaComida();sincronizar();animar();
 </script>
 </body>
 </html>
