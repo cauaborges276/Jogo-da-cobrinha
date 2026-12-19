@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Jogo da Cobrinha</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b2c4a;color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:16px}
+  h1{color:#f2b705;margin:8px 0}
+  #placar{font-size:20px;margin-bottom:10px}
+  canvas{background:#071d33;border:3px solid #f2b705;border-radius:10px;max-width:92vw;height:auto;touch-action:none}
+  button{background:#f2b705;color:#0b2c4a;border:0;border-radius:8px;padding:12px 26px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer}
+  .controles{display:grid;grid-template-columns:64px 64px 64px;gap:8px;margin-top:16px}
+  .controles button{margin:0;padding:16px 0;font-size:24px}
+  .controles .vazio{background:transparent}
+  p{margin-top:12px;color:#cfe3f5;text-align:center}
+</style>
+</head>
+<body>
+<h1>🐍 Jogo da Cobrinha</h1>
+<div id="placar">Pontos: 0 &nbsp;|&nbsp; Recorde: 0</div>
+<canvas id="jogo" width="400" height="400"></canvas>
+<button id="iniciar">▶ Jogar</button>
+<div class="controles">
+  <span class="vazio"></span><button data-dir="cima">⬆</button><span class="vazio"></span>
+  <button data-dir="esquerda">⬅</button><button data-dir="baixo">⬇</button><button data-dir="direita">➡</button>
+</div>
+<p>Use as setas do teclado, WASD, deslize o dedo na tela ou os botões.</p>
+<script>
+const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
+const TAM=20,CEL=canvas.width/TAM;
+let cobra,dir,proxDir,comida,pontos,recorde=+(localStorage.getItem('recordeCobrinha')||0),timer=null,velocidade;
+function novaComida(){do{comida={x:Math.floor(Math.random()*CEL),y:Math.floor(Math.random()*CEL)}}while(cobra.some(p=>p.x===comida.x&&p.y===comida.y))}
+function desenhar(){
+  ctx.fillStyle='#071d33';ctx.fillRect(0,0,400,400);
+  ctx.fillStyle='#e63946';ctx.beginPath();ctx.arc(comida.x*TAM+10,comida.y*TAM+10,8,0,7);ctx.fill();
+  cobra.forEach((p,i)=>{ctx.fillStyle=i===0?'#f2b705':'#2ecc71';ctx.fillRect(p.x*TAM+1,p.y*TAM+1,TAM-2,TAM-2)});
+  document.getElementById('placar').textContent=`Pontos: ${pontos}  |  Recorde: ${recorde}`;
+}
+function passo(){
+  dir=proxDir;
+  const cabeca={x:cobra[0].x+dir.x,y:cobra[0].y+dir.y};
+  if(cabeca.x<0||cabeca.y<0||cabeca.x>=CEL||cabeca.y>=CEL||cobra.some(p=>p.x===cabeca.x&&p.y===cabeca.y)){fim();return}
+  cobra.unshift(cabeca);
+  if(cabeca.x===comida.x&&cabeca.y===comida.y){pontos+=10;novaComida();if(velocidade>70){velocidade-=4;reiniciarTimer()}}
+  else cobra.pop();
+  desenhar();
+}
+function reiniciarTimer(){clearInterval(timer);timer=setInterval(passo,velocidade)}
+function fim(){clearInterval(timer);timer=null;if(pontos>recorde){recorde=pontos;localStorage.setItem('recordeCobrinha',recorde)}desenhar();document.getElementById('iniciar').textContent='🔄 Jogar de novo';alert('Fim de jogo! Você fez '+pontos+' pontos.')}
+function iniciar(){cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;velocidade=160;novaComida();desenhar();reiniciarTimer();document.getElementById('iniciar').textContent='⏸ Pausar'}
+document.getElementById('iniciar').onclick=()=>{if(timer){clearInterval(timer);timer=null;document.getElementById('iniciar').textContent='▶ Continuar'}else if(cobra&&pontos!==undefined&&document.getElementById('iniciar').textContent.includes('Continuar')){reiniciarTimer();document.getElementById('iniciar').textContent='⏸ Pausar'}else iniciar()};
+const DIRS={cima:{x:0,y:-1},baixo:{x:0,y:1},esquerda:{x:-1,y:0},direita:{x:1,y:0}};
+function mudar(d){if(!dir)return;const n=DIRS[d];if(n.x===-dir.x&&n.y===-dir.y)return;proxDir=n}
+document.addEventListener('keydown',e=>{const m={ArrowUp:'cima',ArrowDown:'baixo',ArrowLeft:'esquerda',ArrowRight:'direita',w:'cima',s:'baixo',a:'esquerda',d:'direita'}[e.key];if(m){e.preventDefault();mudar(m)}});
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>mudar(b.dataset.dir));
+let tx,ty;canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});
+canvas.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>Math.abs(dy))mudar(dx>0?'direita':'esquerda');else mudar(dy>0?'baixo':'cima')});
+cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10}];pontos=0;novaComida();desenhar();
+</script>
+</body>
+</html>
