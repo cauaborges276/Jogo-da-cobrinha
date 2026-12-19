@@ -17,7 +17,6 @@
   #sala{margin-top:10px;color:#f2c14e;font-weight:bold;text-align:center;word-break:break-all}
   p{margin-top:10px;color:#e8dcc8;text-align:center;max-width:560px}
 </style>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 <h1>♞ Xadrez 3D</h1>
@@ -39,12 +38,14 @@
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
 const GLIFOS={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
-let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null;
+let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,roque,enPassant=null;
 function novoJogo(){
   tab=Array.from({length:8},()=>Array(8).fill(null));
   const ordem=['r','n','b','q','k','b','n','r'];
   ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
-  turno='w';selecionada=null;movimentos=[];ultimoMov=null;desenhar();atualizarStatus();
+  turno='w';selecionada=null;movimentos=[];ultimoMov=null;enPassant=null;
+  roque={w:{rei:true,torreA:true,torreH:true},b:{rei:true,torreA:true,torreH:true}};
+  desenhar();atualizarStatus();
 }
 const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
 function movimentosPeca(x,y,ignorarXeque){
@@ -57,17 +58,33 @@ function movimentosPeca(x,y,ignorarXeque){
       const inicio=p.c==='w'?6:1;
       if(y===inicio&&!tab[y+2*dir][x])res.push([x,y+2*dir]);}
     [-1,1].forEach(dx=>{const nx=x+dx,ny=y+dir;
-      if(dentro(nx,ny)&&tab[ny][nx]&&tab[ny][nx].c!==p.c)res.push([nx,ny])});
+      if(dentro(nx,ny)&&tab[ny][nx]&&tab[ny][nx].c!==p.c)res.push([nx,ny]);
+      if(enPassant&&enPassant[0]===nx&&enPassant[1]===ny)res.push([nx,ny]);});
   }else if(p.t==='n'){[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([dx,dy])=>add(x+dx,y+dy));
   }else if(p.t==='k'){for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)add(x+dx,y+dy);
+    // roque: rei e torre sem mover, caminho livre e sem passar por xeque
+    if(!ignorarXeque&&roque[p.c].rei&&!emXeque(p.c)){
+      const linha=p.c==='w'?7:0;
+      const atacada=(ax,ay)=>{for(let yy=0;yy<8;yy++)for(let xx=0;xx<8;xx++){const q=tab[yy][xx];
+        if(q&&q.c!==p.c&&movimentosPeca(xx,yy,true).some(([nx,ny])=>nx===ax&&ny===ay))return true}return false};
+      if(roque[p.c].torreH&&tab[linha][7]&&tab[linha][7].t==='r'&&!tab[linha][5]&&!tab[linha][6]
+         &&!atacada(5,linha)&&!atacada(6,linha))res.push([6,linha]);
+      if(roque[p.c].torreA&&tab[linha][0]&&tab[linha][0].t==='r'&&!tab[linha][1]&&!tab[linha][2]&&!tab[linha][3]
+         &&!atacada(3,linha)&&!atacada(2,linha))res.push([2,linha]);
+    }
   }else{
     const dirs=[];if(p.t!=='b')dirs.push([1,0],[-1,0],[0,1],[0,-1]);
     if(p.t!=='r')dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
     dirs.forEach(([dx,dy])=>{let nx=x+dx,ny=y+dy;while(add(nx,ny)){nx+=dx;ny+=dy}});
   }
   if(ignorarXeque)return res;
-  return res.filter(([nx,ny])=>{const guarda=tab[ny][nx];tab[ny][nx]=p;tab[y][x]=null;
-    const ok=!emXeque(p.c);tab[y][x]=p;tab[ny][nx]=guarda;return ok});
+  return res.filter(([nx,ny])=>{const guarda=tab[ny][nx];
+    const ehEnPassant=p.t==='p'&&enPassant&&enPassant[0]===nx&&enPassant[1]===ny&&!guarda;
+    const peaoCapturado=ehEnPassant?tab[y][nx]:null;
+    tab[ny][nx]=p;tab[y][x]=null;if(ehEnPassant)tab[y][nx]=null;
+    const ok=!emXeque(p.c);
+    tab[y][x]=p;tab[ny][nx]=guarda;if(ehEnPassant)tab[y][nx]=peaoCapturado;
+    return ok});
 }
 function emXeque(cor){
   let rx,ry;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];if(p&&p.t==='k'&&p.c===cor){rx=x;ry=y}}
@@ -85,7 +102,25 @@ function atualizarStatus(extra){
   document.getElementById('status').textContent=extra||txt;
 }
 function aplicarMovimento(x1,y1,x2,y2){
-  const p=tab[y1][x1];tab[y2][x2]=p;tab[y1][x1]=null;
+  const p=tab[y1][x1];
+  // en passant: captura o peão ao lado
+  if(p.t==='p'&&enPassant&&enPassant[0]===x2&&enPassant[1]===y2&&!tab[y2][x2])tab[y1][x2]=null;
+  tab[y2][x2]=p;tab[y1][x1]=null;
+  // roque: a torre acompanha o rei
+  if(p.t==='k'&&Math.abs(x2-x1)===2){
+    if(x2===6){tab[y1][5]=tab[y1][7];tab[y1][7]=null}
+    else{tab[y1][3]=tab[y1][0];tab[y1][0]=null}
+  }
+  // atualiza direitos de roque
+  if(p.t==='k')roque[p.c].rei=false;
+  if(p.t==='r'){const linha=p.c==='w'?7:0;
+    if(y1===linha&&x1===0)roque[p.c].torreA=false;
+    if(y1===linha&&x1===7)roque[p.c].torreH=false;}
+  ['w','b'].forEach(cor=>{const linha=cor==='w'?7:0;
+    if(!(tab[linha][0]&&tab[linha][0].t==='r'&&tab[linha][0].c===cor))roque[cor].torreA=false;
+    if(!(tab[linha][7]&&tab[linha][7].t==='r'&&tab[linha][7].c===cor))roque[cor].torreH=false;});
+  // novo alvo de en passant só quando o peão anda duas casas
+  enPassant=(p.t==='p'&&Math.abs(y2-y1)===2)?[x1,(y1+y2)/2]:null;
   if(p.t==='p'&&(y2===0||y2===7))p.t='q'; // promoção automática para rainha
   ultimoMov=[x1,y1,x2,y2];turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
   desenhar();atualizarStatus();
@@ -177,6 +212,15 @@ document.getElementById('novo').onclick=()=>{
   if(modo==='online'&&conexao&&conexao.open)conexao.send({tipo:'novo'});
 };
 // ===== multiplayer online por código de sala =====
+function carregarPeerJS(callback){
+  if(typeof Peer!=='undefined'){callback();return}
+  document.getElementById('sala').textContent='Carregando o multiplayer…';
+  const script=document.createElement('script');
+  script.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  script.onload=callback;
+  script.onerror=()=>{document.getElementById('sala').textContent='⚠️ Não consegui carregar o multiplayer. Confira a internet e tente de novo.'};
+  document.head.appendChild(script);
+}
 function gerarCodigo(){const letras='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=letras[Math.floor(Math.random()*letras.length)];return c}
 function prepararConexao(conn,souAnfitriao){
   conexao=conn;
@@ -191,22 +235,22 @@ function prepararConexao(conn,souAnfitriao){
   });
   conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
 }
-document.getElementById('criarSala').onclick=()=>{
-  if(typeof Peer==='undefined'){document.getElementById('sala').textContent='⚠️ O multiplayer não carregou nesta página. Abra pelo GitHub Pages ou tente de novo.';return}
+document.getElementById('criarSala').onclick=()=>carregarPeerJS(()=>{
   const codigo=gerarCodigo();
   peer=new Peer('xadrez3d-caua-'+codigo.toLowerCase());
   peer.on('open',()=>{document.getElementById('sala').textContent='🌐 Sala criada! Passe este código para o outro jogador: '+codigo+' (aguardando ele entrar…)'});
   peer.on('connection',conn=>prepararConexao(conn,true));
   peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
-};
+});
 document.getElementById('entrarSala').onclick=()=>{
   const codigo=document.getElementById('codigoSala').value.trim().toUpperCase();
   if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
-  if(typeof Peer==='undefined'){document.getElementById('sala').textContent='⚠️ O multiplayer não carregou nesta página. Abra pelo GitHub Pages ou tente de novo.';return}
+  carregarPeerJS(()=>{
   peer=new Peer();
   peer.on('open',()=>{document.getElementById('sala').textContent='Conectando na sala '+codigo+'…';
     prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false)});
   peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código e se a sala está aberta.'});
+  });
 };
 novoJogo();
 </script>
