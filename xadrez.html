@@ -23,6 +23,13 @@
   aside input{width:100%}
   canvas{width:min(94vw,92vh,820px)}
   @media(max-width:640px){aside{width:126px;padding:10px}aside h1{font-size:17px}button{padding:9px 5px;font-size:12px}canvas{width:calc(100vw - 150px)}}
+  aside{position:fixed;right:14px;bottom:76px;z-index:20;width:230px;max-height:82vh;overflow:auto;
+    transform:translateY(16px) scale(.96);opacity:0;pointer-events:none;transition:all .25s ease;
+    box-shadow:0 18px 50px rgba(0,0,0,.65)}
+  aside.aberto{transform:none;opacity:1;pointer-events:auto}
+  #menuBtn{position:fixed;right:16px;bottom:16px;z-index:21;width:54px;height:54px;border-radius:50%;
+    font-size:24px;line-height:1;background:#f2c14e;color:#241a10;box-shadow:0 10px 28px rgba(0,0,0,.6);padding:0}
+  canvas{width:min(97vw,94vh,900px)}
 </style>
 </head>
 <body>
@@ -42,6 +49,7 @@
 <p class="ajuda">Toque numa peça para ver os movimentos e toque na casa de destino. No online, um cria a sala e passa o código para o outro.</p>
 </aside>
 </main>
+<button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
@@ -280,6 +288,10 @@ document.getElementById('entrarSala').onclick=()=>{
     prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false)});
   peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código e se a sala está aberta.'});
   });
+};
+document.getElementById('menuBtn').onclick=()=>{
+  const a=document.querySelector('aside');a.classList.toggle('aberto');
+  document.getElementById('menuBtn').textContent=a.classList.contains('aberto')?'✕':'☰';
 };
 novoJogo();
 (function loop(){desenhar();requestAnimationFrame(loop)})();
