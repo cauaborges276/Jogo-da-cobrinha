@@ -49,6 +49,31 @@
   #config h2{font-size:17px;color:#f2c14e}
   #config label{font-size:14px;color:#e8dcc8;display:flex;flex-direction:column;gap:6px}
   #config select{padding:10px;border-radius:8px;font-size:14px;width:100%}
+
+  /* ===== visual novo: claro, dourado e preto, limpo e fluido ===== */
+  body{background:linear-gradient(160deg,#f7f4ee,#e9e2d4 55%,#ddd2bd);color:#1c1a17}
+  .barra{color:#3a352c}
+  canvas{border-radius:18px;box-shadow:0 24px 60px rgba(90,70,40,.35),0 4px 14px rgba(90,70,40,.25)}
+  #jogos{background:rgba(20,18,16,.94);border:0;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:6px}
+  #jogos a{color:#f5efe2;transition:all .25s ease}
+  #jogos .atual{background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;box-shadow:0 4px 14px rgba(242,182,60,.55)}
+  #configBtn{background:rgba(20,18,16,.94);color:#ffc94d;border:0;box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .25s ease}
+  #configBtn:active{transform:scale(.92)}
+  #config{background:rgba(22,20,18,.97);border:0;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  #config h2{color:#fff}
+  #config label{color:#d8d2c4}
+  #config select,#regrasConvite{background:#2c2925;color:#fff;border:1px solid #45403a;border-radius:12px;padding:11px}
+  aside{background:rgba(22,20,18,.97);border:0;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  aside h1{color:#fff}
+  #status{color:#ffc94d}
+  aside button{background:#2c2925;color:#f5efe2;border-radius:14px;padding:13px 16px;transition:all .22s ease}
+  aside button:active{transform:scale(.97)}
+  aside button.ativo{background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17}
+  aside input{background:#2c2925;color:#fff;border:1px solid #45403a;border-radius:12px}
+  #menuBtn{background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;box-shadow:0 14px 34px rgba(242,182,60,.55);transition:transform .25s ease}
+  #menuBtn:active{transform:scale(.92)}
+  .ajuda{color:#b9b2a2}
+  #sala{color:#ffc94d}
 </style></head><body>
 <main><div id="palco">
 <div class="barra"><span class="jogador">⚫ Pretas</span><span class="capturadas" id="capTopo"></span></div>
@@ -232,16 +257,16 @@ function desenharPedra(cx,cy,p,escala=1){
   else{g.addColorStop(0,'#5a5a66');g.addColorStop(1,'#101016')}
   ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
   ctx.strokeStyle=p.c==='w'?'#8a97a5':'#000';ctx.lineWidth=2;ctx.stroke();
-  ctx.strokeStyle=p.c==='w'?'rgba(120,135,155,.65)':'rgba(200,200,220,.35)';
+  ctx.strokeStyle=p.dama?'rgba(242,182,60,.95)':(p.c==='w'?'rgba(150,130,95,.55)':'rgba(220,200,160,.4)');ctx.lineWidth=p.dama?3:2;
   ctx.beginPath();ctx.arc(cx,cy,r*0.68,0,7);ctx.stroke();
   if(p.dama){ctx.fillStyle='#f2c14e';ctx.font=`bold ${r*0.95}px Arial`;
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('♛',cx,cy+1)}
 }
 function desenhar(){
-  const fundo=ctx.createLinearGradient(0,0,800,800);fundo.addColorStop(0,'#5b3a1a');fundo.addColorStop(1,'#33200e');
+  const fundo=ctx.createLinearGradient(0,0,800,800);fundo.addColorStop(0,'#8a5a33');fundo.addColorStop(1,'#5f3c1e');
   ctx.fillStyle=fundo;ctx.fillRect(0,0,800,800);
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-    let cor=(x+y)%2?'#9c6642':'#ecd7b0';
+    let cor=(x+y)%2?'#b07a4a':'#f3e2c2';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
     if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
     ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
@@ -267,7 +292,7 @@ function desenhar(){
   if(selecionada){const pulso=0.5+0.5*Math.sin(agora/220);
     ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
     ctx.strokeRect(MARGEM+VX(selecionada[0])*CASA+2,MARGEM+VY(selecionada[1])*CASA+2,CASA-4,CASA-4)}
-  ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle='#ffe1a1';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<8;i++){ctx.fillText('abcdefgh'[i],MARGEM+(VX(i)+0.5)*CASA,800-MARGEM/2);
     ctx.fillText(String(8-i),MARGEM/2,MARGEM+(VY(i)+0.5)*CASA)}
 }
