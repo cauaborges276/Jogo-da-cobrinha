@@ -281,7 +281,7 @@ const IMG_PEDRAS={};Object.entries(PEDRAS).forEach(([k,v])=>{const i=new Image()
 function desenharPedra(cx,cy,p,escala=1){
   const img=IMG_PEDRAS[p.c+(p.dama?'d':'')];
   const tam=CASA*0.88*escala;
-  if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.filter="saturate(1.15)";ctx.shadowColor="rgba(120,120,120,.35)";ctx.shadowBlur=6;ctx.shadowOffsetY=3;ctx.drawImage(img,cx-tam/2,cy-tam/2,tam,tam);ctx.restore();return}
+  if(img&&img.complete&&img.naturalWidth){ctx.fillStyle='rgba(120,120,120,.20)';ctx.beginPath();ctx.ellipse(cx,cy+tam*0.42,tam*0.36,tam*0.10,0,0,7);ctx.fill();ctx.drawImage(img,cx-tam/2,cy-tam/2,tam,tam);return}
   ctx.beginPath();ctx.arc(cx,cy,CASA*0.4*escala,0,7);
   ctx.fillStyle=p.c==='w'?'#f7f3ea':'#23201d';ctx.fill();
 }
