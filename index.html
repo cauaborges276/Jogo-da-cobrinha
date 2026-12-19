@@ -9,133 +9,117 @@
   body{background:linear-gradient(180deg,#0e2a1a,#05130b);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px;overflow:hidden}
   h1{color:#a7e08b;margin:6px 0;text-shadow:0 2px 8px #000}
   #placar{font-size:20px;margin-bottom:10px}
-  #palco{width:min(94vw,560px);aspect-ratio:1;border:4px solid #3d2b16;border-radius:14px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.6);touch-action:none}
-  #palco canvas{display:block}
+  canvas{border:4px solid #3d2b16;border-radius:14px;max-width:94vw;height:auto;touch-action:none;box-shadow:0 14px 34px rgba(0,0,0,.6)}
   button{background:#57a639;color:#fff;border:0;border-radius:8px;padding:13px 30px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.45)}
   p{margin-top:12px;color:#d8eccb;text-align:center}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}
-</script>
 </head>
 <body>
 <h1>🐍 Cobrinha 3D</h1>
 <div id="placar">Pontos: 0 &nbsp;|&nbsp; Recorde: 0</div>
-<div id="palco"></div>
+<canvas id="jogo" width="560" height="560"></canvas>
 <button id="iniciar">▶ Jogar</button>
 <p>Deslize o dedo na tela para virar a cobra. No teclado: setas ou WASD.</p>
-<script type="module">
-import * as THREE from 'three';
-const CEL=20;
-const palco=document.getElementById('palco');
-const cena=new THREE.Scene();
-cena.background=new THREE.Color(0x87b7d9);
-cena.fog=new THREE.Fog(0x87b7d9,34,58);
-const camera=new THREE.PerspectiveCamera(46,1,0.1,100);
-camera.position.set(0,21,17);camera.lookAt(0,0,1.5);
-const render=new THREE.WebGLRenderer({antialias:true});
-render.shadowMap.enabled=true;render.shadowMap.type=THREE.PCFSoftShadowMap;
-palco.appendChild(render.domElement);
-function ajustar(){const t=palco.clientWidth;render.setSize(t,t);render.setPixelRatio(Math.min(devicePixelRatio,2))}
-ajustar();addEventListener('resize',ajustar);
-// luzes
-cena.add(new THREE.HemisphereLight(0xcfe8ff,0x2e5b2e,0.95));
-const sol=new THREE.DirectionalLight(0xfff2cc,2.1);
-sol.position.set(10,18,7);sol.castShadow=true;
-sol.shadow.mapSize.set(2048,2048);
-sol.shadow.camera.left=-16;sol.shadow.camera.right=16;sol.shadow.camera.top=16;sol.shadow.camera.bottom=-16;
-cena.add(sol);
-// chão de grama com textura gerada
-function texturaGrama(){
-  const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');
-  for(let y=0;y<CEL;y++)for(let x=0;x<CEL;x++){g.fillStyle=(x+y)%2?'#2e6b34':'#37803f';g.fillRect(x*25.6,y*25.6,25.6,25.6)}
-  for(let i=0;i<9000;i++){const x=Math.random()*512,y=Math.random()*512;g.strokeStyle=`rgba(${25+Math.random()*55|0},${100+Math.random()*85|0},35,.6)`;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.random()*3-1.5,y-2-Math.random()*4);g.stroke()}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+<script>
+// ===== Cobrinha 3D sem bibliotecas: projeção em perspectiva desenhada no canvas =====
+const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
+const CEL=20,W=560,H=560;
+// câmera: olha o tabuleiro inclinado; projeta (x,z,altura) -> tela
+function proj(x,z,alt){
+  const escala=560/(CEL+7.5);
+  const profundidade=(z+CEL/2)/CEL;              // 0 = fundo, 1 = frente
+  const sx=W/2+(x-CEL/2)*escala*(0.72+profundidade*0.5);
+  const sy=88+profundidade*400-(alt||0)*escala*(0.72+profundidade*0.5);
+  return {x:sx,y:sy,s:escala*(0.72+profundidade*0.5),p:profundidade};
 }
-const chao=new THREE.Mesh(new THREE.BoxGeometry(CEL,0.7,CEL),[
-  new THREE.MeshStandardMaterial({color:0x4a3220}),new THREE.MeshStandardMaterial({color:0x4a3220}),
-  new THREE.MeshStandardMaterial({map:texturaGrama(),roughness:1}),new THREE.MeshStandardMaterial({color:0x3a2818}),
-  new THREE.MeshStandardMaterial({color:0x4a3220}),new THREE.MeshStandardMaterial({color:0x4a3220})]);
-chao.position.y=-0.35;chao.receiveShadow=true;cena.add(chao);
-// cercas de madeira ao redor
-const matMadeira=new THREE.MeshStandardMaterial({color:0x7a5230,roughness:.9});
-for(let i=-CEL/2;i<=CEL/2;i+=2){
-  [[i,-CEL/2-.3],[i,CEL/2+.3],[-CEL/2-.3,i],[CEL/2+.3,i]].forEach(([x,z])=>{
-    const poste=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,1.15,7),matMadeira);
-    poste.position.set(x,.55,z);poste.castShadow=true;cena.add(poste);
+let cobra,dir,proxDir,comida,pontos=0,recorde=+(localStorage.getItem('recordeCobrinha')||0),timer=null,velocidade=170,quadro=0;
+// textura de grama por célula (pontinhos fixos)
+const gramaPontos=[];for(let i=0;i<900;i++)gramaPontos.push([Math.random()*CEL,Math.random()*CEL,Math.random()]);
+function desenharCenario(){
+  const ceu=ctx.createLinearGradient(0,0,0,150);ceu.addColorStop(0,'#7db8e8');ceu.addColorStop(1,'#cfe9f7');
+  ctx.fillStyle=ceu;ctx.fillRect(0,0,W,150);
+  ctx.fillStyle='#fff7cc';ctx.beginPath();ctx.arc(492,52,26,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.9)';
+  [[90,48,34],[128,42,26],[380,66,28],[414,60,20]].forEach(([x,y,r])=>{ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()});
+  // laterais de terra do tabuleiro
+  const a=proj(0,CEL,0),b=proj(CEL,CEL,0),c=proj(CEL,CEL,-0.9),d=proj(0,CEL,-0.9);
+  ctx.fillStyle='#4a3220';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.fill();
+  // células do gramado em perspectiva
+  for(let y=0;y<CEL;y++)for(let x=0;x<CEL;x++){
+    const p1=proj(x,y,0),p2=proj(x+1,y,0),p3=proj(x+1,y+1,0),p4=proj(x,y+1,0);
+    ctx.fillStyle=(x+y)%2?'#2e6b34':'#37803f';
+    ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(p4.x,p4.y);ctx.fill();
+  }
+  gramaPontos.forEach(([x,z,r])=>{const p=proj(x,z,0);ctx.strokeStyle=`rgba(140,220,120,${0.25+r*0.4})`;
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+1,p.y-3-r*4);ctx.stroke()});
+  // cerca de madeira no fundo e nas laterais
+  ctx.fillStyle='#7a5230';
+  for(let i=0;i<=CEL;i+=2){
+    [ [i,-0.35],[ -0.35,i],[CEL+0.35,i] ].forEach(([x,z])=>{
+      const base=proj(x,z,0),topo=proj(x,z,0.85);
+      ctx.fillRect(base.x-2.2,topo.y,4.4,base.y-topo.y);
+    });
+  }
+}
+function esfera(cx,cy,r,corClara,corMedia,corEscura){
+  const g=ctx.createRadialGradient(cx-r*0.38,cy-r*0.42,r*0.1,cx,cy,r);
+  g.addColorStop(0,corClara);g.addColorStop(0.55,corMedia);g.addColorStop(1,corEscura);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+}
+function sombra(p,r){ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(p.x+3,p.y+3,r,r*0.38,0,0,7);ctx.fill()}
+function desenharMaca(){
+  const p=proj(comida.x+0.5,comida.y+0.5,0.42+Math.sin(quadro/7)*0.05);
+  const base=proj(comida.x+0.5,comida.y+0.5,0);sombra(base,p.s*0.42);
+  esfera(p.x,p.y,p.s*0.42,'#ff9a8a','#e63946','#8f1622');
+  ctx.strokeStyle='#5b3a1a';ctx.lineWidth=3;ctx.beginPath();
+  ctx.moveTo(p.x,p.y-p.s*0.38);ctx.quadraticCurveTo(p.x+2,p.y-p.s*0.55,p.x+6,p.y-p.s*0.62);ctx.stroke();
+  ctx.fillStyle='#3f9e4d';ctx.beginPath();ctx.ellipse(p.x+p.s*0.3,p.y-p.s*0.55,p.s*0.26,p.s*0.12,-0.5,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(p.x-p.s*0.16,p.y-p.s*0.14,p.s*0.09,p.s*0.16,0.5,0,7);ctx.fill();
+}
+function desenharCobra(){
+  // desenha da cauda para a cabeça (ordenado pela profundidade)
+  const partes=cobra.map((p,i)=>({p,i})).sort((a,b)=>a.p.y-b.p.y);
+  partes.forEach(({p,i})=>{
+    const centro=proj(p.x+0.5,p.y+0.5,0.42);
+    const base=proj(p.x+0.5,p.y+0.5,0);
+    const t=i/Math.max(cobra.length-1,1);
+    const r=centro.s*(i===0?0.55:0.5-t*0.24);
+    sombra(base,r*0.95);
+    esfera(centro.x,centro.y,r,'#b5e48c','#4c9a2a','#1e4d14');
+    // manchas/escamas no dorso
+    ctx.fillStyle='rgba(18,64,18,.45)';
+    ctx.beginPath();ctx.ellipse(centro.x,centro.y-r*0.32,r*0.52,r*0.34,0,0,7);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.arc(centro.x,centro.y,r*0.74,Math.PI*1.05,Math.PI*1.75);ctx.stroke();
+    if(i===0){ // cabeça: olhos, língua e narinas
+      const ex=dir.x,ey=dir.y;
+      // língua bifurcada
+      if(quadro%36<15){
+        ctx.strokeStyle='#d90429';ctx.lineWidth=2.6;ctx.beginPath();
+        const lx=centro.x+ex*r*1.05,ly=centro.y+ey*r*0.55;
+        ctx.moveTo(lx,ly);ctx.lineTo(lx+ex*r*0.75,ly+ey*r*0.4);
+        ctx.moveTo(lx+ex*r*0.75,ly+ey*r*0.4);ctx.lineTo(lx+ex*r*1.05-ey*r*0.22,ly+ey*r*0.55-ex*r*0.1);
+        ctx.moveTo(lx+ex*r*0.75,ly+ey*r*0.4);ctx.lineTo(lx+ex*r*1.05+ey*r*0.22,ly+ey*r*0.55+ex*r*0.1);
+        ctx.stroke();
+      }
+      [-1,1].forEach(lado=>{
+        const ox=centro.x+ex*r*0.42-ey*lado*r*0.48;
+        const oy=centro.y-r*0.34+ey*r*0.2+ex*lado*r*0.1;
+        esfera(ox,oy,r*0.27,'#ffe89a','#f4d35e','#b8860b');
+        ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(ox+ex*2,oy,r*0.07,r*0.19,0,0,7);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ox-r*0.08,oy-r*0.1,r*0.07,0,7);ctx.fill();
+      });
+    }
   });
 }
-// materiais da cobra
-function texturaEscamas(){
-  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
-  g.fillStyle='#4c9a2a';g.fillRect(0,0,256,256);
-  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-    const cx=x*32+(y%2?16:0),cy=y*32;
-    const grad=g.createRadialGradient(cx,cy-6,2,cx,cy,20);
-    grad.addColorStop(0,'#9be15d');grad.addColorStop(.7,'#4c9a2a');grad.addColorStop(1,'#1e4d14');
-    g.fillStyle=grad;g.beginPath();g.arc(cx,cy,19,0,Math.PI);g.fill();
-    g.strokeStyle='rgba(15,50,15,.55)';g.stroke();
-  }
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;return t;
-}
-const matCorpo=new THREE.MeshStandardMaterial({map:texturaEscamas(),roughness:.38,metalness:.05});
-const matCabeca=new THREE.MeshStandardMaterial({map:texturaEscamas(),roughness:.32,metalness:.05});
-const geoSegmento=new THREE.SphereGeometry(0.46,24,18);
-// cabeça 3D
-const cabeca=new THREE.Group();
-const cranio=new THREE.Mesh(new THREE.SphereGeometry(0.56,28,22),matCabeca);
-cranio.scale.set(1.25,0.82,0.95);cranio.castShadow=true;cranio.position.y=0.46;cranio.position.x=0.08;
-cabeca.add(cranio);
-const matOlho=new THREE.MeshStandardMaterial({color:0xf4d35e,roughness:.25});
-const matPupila=new THREE.MeshStandardMaterial({color:0x111111,roughness:.2});
-[-0.3,0.3].forEach(z=>{
-  const olho=new THREE.Mesh(new THREE.SphereGeometry(0.14,18,14),matOlho);
-  olho.position.set(0.42,0.72,z);cabeca.add(olho);
-  const pupila=new THREE.Mesh(new THREE.SphereGeometry(0.065,14,10),matPupila);
-  pupila.scale.set(0.55,1.5,0.8);pupila.position.set(0.53,0.73,z);cabeca.add(pupila);
-  const brilho=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,8),new THREE.MeshBasicMaterial({color:0xffffff}));
-  brilho.position.set(0.5,0.8,z+0.04);cabeca.add(brilho);
-});
-const lingua=new THREE.Group();
-const matLingua=new THREE.MeshStandardMaterial({color:0xd90429,roughness:.4});
-const baseLingua=new THREE.Mesh(new THREE.CylinderGeometry(0.028,0.028,0.42,6),matLingua);
-baseLingua.rotation.z=Math.PI/2;baseLingua.position.x=0.21;lingua.add(baseLingua);
-[-0.35,0.35].forEach(a=>{
-  const ponta=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.008,0.3,6),matLingua);
-  ponta.rotation.z=Math.PI/2;ponta.rotation.y=a;
-  ponta.position.set(0.52,0,Math.sin(a)*0.14);lingua.add(ponta);
-});
-lingua.position.set(0.72,0.4,0);cabeca.add(lingua);
-cena.add(cabeca);
-// maçã 3D
-const maca=new THREE.Group();
-const corpoMaca=new THREE.Mesh(new THREE.SphereGeometry(0.42,28,22),
-  new THREE.MeshStandardMaterial({color:0xd90429,roughness:.22,metalness:.05}));
-corpoMaca.scale.y=0.92;corpoMaca.position.y=0.4;corpoMaca.castShadow=true;maca.add(corpoMaca);
-const cabinho=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.05,0.34,7),matMadeira);
-cabinho.position.set(0.03,0.86,0);cabinho.rotation.z=-0.25;maca.add(cabinho);
-const folha=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10),
-  new THREE.MeshStandardMaterial({color:0x3f9e4d,roughness:.6}));
-folha.scale.set(1.4,0.22,0.65);folha.position.set(0.28,0.9,0);folha.rotation.z=-0.35;folha.castShadow=true;maca.add(folha);
-cena.add(maca);
-// estado do jogo
-let cobra,dir,proxDir,comida,pontos=0,recorde=+(localStorage.getItem('recordeCobrinha')||0),timer=null,velocidade=170,segmentos=[];
-const pos3d=p=>({x:p.x-CEL/2+0.5,z:p.y-CEL/2+0.5});
-function novaComida(){do{comida={x:Math.floor(Math.random()*CEL),y:Math.floor(Math.random()*CEL)}}while(cobra.some(p=>p.x===comida.x&&p.y===comida.y));
-  const m=pos3d(comida);maca.position.set(m.x,0,m.z)}
-function sincronizar(){
-  while(segmentos.length<cobra.length-1){
-    const s=new THREE.Mesh(geoSegmento,matCorpo);s.castShadow=true;cena.add(s);segmentos.push(s);
-  }
-  segmentos.forEach((s,i)=>{
-    if(i<cobra.length-1){const p=pos3d(cobra[i+1]);const t=i/Math.max(cobra.length-2,1);
-      s.visible=true;s.position.set(p.x,0.42,p.z);const esc=1-t*0.55;s.scale.set(esc,esc*0.88,esc);}
-    else s.visible=false;
-  });
-  const h=pos3d(cobra[0]);cabeca.position.set(h.x,0,h.z);
-  cabeca.rotation.y=Math.atan2(-dir.y,dir.x);
+function desenhar(){
+  quadro++;
+  desenharCenario();
+  // maçã e cobra ordenadas: quem está mais ao fundo desenha antes
+  if(comida.y<cobra[0].y){desenharMaca();desenharCobra()}else{desenharCobra();desenharMaca()}
   document.getElementById('placar').textContent=`Pontos: ${pontos}  |  Recorde: ${recorde}`;
 }
+function novaComida(){do{comida={x:Math.floor(Math.random()*CEL),y:Math.floor(Math.random()*CEL)}}while(cobra.some(p=>p.x===comida.x&&p.y===comida.y))}
 function passo(){
   dir=proxDir;
   const cab={x:cobra[0].x+dir.x,y:cobra[0].y+dir.y};
@@ -143,12 +127,12 @@ function passo(){
   cobra.unshift(cab);
   if(cab.x===comida.x&&cab.y===comida.y){pontos+=10;novaComida();if(velocidade>75){velocidade-=5;reiniciarTimer()}}
   else cobra.pop();
-  sincronizar();
+  desenhar();
 }
 function reiniciarTimer(){clearInterval(timer);timer=setInterval(passo,velocidade)}
-function fim(){clearInterval(timer);timer=null;if(pontos>recorde){recorde=pontos;localStorage.setItem('recordeCobrinha',recorde)}sincronizar();
+function fim(){clearInterval(timer);timer=null;if(pontos>recorde){recorde=pontos;localStorage.setItem('recordeCobrinha',recorde)}desenhar();
   document.getElementById('iniciar').textContent='🔄 Jogar de novo';alert('Fim de jogo! Você fez '+pontos+' pontos.')}
-function iniciar(){cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;velocidade=170;novaComida();sincronizar();reiniciarTimer();
+function iniciar(){cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;velocidade=170;novaComida();desenhar();reiniciarTimer();
   document.getElementById('iniciar').textContent='⏸ Pausar'}
 document.getElementById('iniciar').onclick=function(){
   if(timer){clearInterval(timer);timer=null;this.textContent='▶ Continuar'}
@@ -168,19 +152,12 @@ function gestoTouch(x,y){
   else mudar(dy>0?'baixo':'cima');
   tx=x;ty=y;
 }
-palco.addEventListener('touchstart',e=>{e.preventDefault();tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:false});
-palco.addEventListener('touchmove',e=>{e.preventDefault();gestoTouch(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
-palco.addEventListener('touchend',e=>{e.preventDefault();tx=ty=null},{passive:false});
-palco.addEventListener('touchcancel',()=>{tx=ty=null});
-// animação: língua, maçã flutuando e render contínuo
-let tempo=0;
-function animar(){requestAnimationFrame(animar);tempo+=0.016;
-  lingua.visible=(tempo%1.6)<0.55;
-  lingua.scale.x=lingua.visible?Math.min(1,(tempo%1.6)/0.12):0.01;
-  maca.position.y=Math.sin(tempo*2.4)*0.07;maca.rotation.y=tempo*0.7;
-  render.render(cena,camera);
-}
-cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;novaComida();sincronizar();animar();
+canvas.addEventListener('touchstart',e=>{e.preventDefault();tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();gestoTouch(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();tx=ty=null},{passive:false});
+canvas.addEventListener('touchcancel',()=>{tx=ty=null});
+cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;novaComida();desenhar();
+setInterval(()=>{if(!timer)desenhar()},110);
 </script>
 </body>
 </html>
