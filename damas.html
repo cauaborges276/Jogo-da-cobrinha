@@ -78,6 +78,11 @@
 <option value="livre">De boteco: captura obrigatória, sem maioria</option>
 <option value="sopro">De boteco com sopro</option>
 </select></label></div>
+<div id="consentimento" style="display:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:30;
+background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.7);width:min(92vw,340px)">
+<p style="margin:0 0 12px">🔄 O oponente quer recomeçar a partida. Você concorda?</p>
+<button id="aceitarReinicio" style="background:#7fc24a;color:#10240a;margin-right:8px">✅ Concordar</button>
+<button id="recusarReinicio" style="background:#c0392b">❌ Recusar</button></div>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
@@ -266,8 +271,7 @@ function definirModo(m){modo=m;botoes.local.classList.toggle('ativo',m==='local'
   botoes.ia.classList.toggle('ativo',m==='ia');novoJogo()}
 botoes.local.onclick=()=>definirModo('local');
 botoes.ia.onclick=()=>definirModo('ia');
-document.getElementById('novo').onclick=()=>{novoJogo();
-  if(conexao&&conexao.open)conexao.send({tipo:'novo'})};
+document.getElementById('novo').onclick=pedirReinicio;
 document.getElementById('regras').onchange=()=>novoJogo();
 document.getElementById('telaCheia').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
@@ -277,6 +281,23 @@ document.getElementById('telaCheia').onclick=()=>{
 };
 document.getElementById('configBtn').onclick=()=>{
   document.getElementById('config').classList.toggle('aberto');
+};
+
+function pedirReinicio(){
+  if(modo==='online'&&conexao&&conexao.open){
+    conexao.send({tipo:'pedido-reinicio'});
+    document.getElementById('sala').textContent='🔄 Pedido de recomeço enviado. Aguardando o oponente concordar…';
+  }else novoJogo();
+}
+document.getElementById('aceitarReinicio').onclick=()=>{
+  document.getElementById('consentimento').style.display='none';
+  if(conexao&&conexao.open)conexao.send({tipo:'reinicio-aceito'});
+  novoJogo();
+  document.getElementById('sala').textContent='🔄 Partida recomeçada!';
+};
+document.getElementById('recusarReinicio').onclick=()=>{
+  document.getElementById('consentimento').style.display='none';
+  if(conexao&&conexao.open)conexao.send({tipo:'reinicio-recusado'});
 };
 document.getElementById('menuBtn').onclick=()=>{
   const a=document.querySelector('aside');a.classList.toggle('aberto');
@@ -308,6 +329,9 @@ function ligarConexao(conn,souAnfitriao){
       document.getElementById('sala').textContent='✅ Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
     if(dados.tipo==='lance')aplicar(dados.lance,true);
     if(dados.tipo==='novo')novoJogo();
+    if(dados.tipo==='pedido-reinicio')document.getElementById('consentimento').style.display='block';
+    if(dados.tipo==='reinicio-aceito'){novoJogo();document.getElementById('sala').textContent='✅ Oponente concordou! Partida recomeçada.';}
+    if(dados.tipo==='reinicio-recusado')document.getElementById('sala').textContent='❌ O oponente recusou recomeçar. A partida continua.';
   });
   conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da partida.'});
 }
