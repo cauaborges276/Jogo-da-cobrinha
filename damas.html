@@ -64,6 +64,13 @@
 <hr style="width:100%;border-color:#4a3826">
 
 <hr style="width:100%;border-color:#4a3826">
+<label style="font-size:13px;color:#e8dcc8">Regras da partida online (obrigatório escolher)
+<select id="regrasConvite" style="width:100%;padding:10px;border-radius:8px;margin-top:6px;font-size:14px">
+<option value="">— escolha as regras —</option>
+<option value="oficial">Oficiais brasileiras (lei da maioria)</option>
+<option value="livre">De boteco: captura obrigatória, sem maioria</option>
+<option value="sopro">De boteco com sopro (captura não obrigatória)</option>
+</select></label>
 <button id="criarSala">🌐 Criar sala online</button>
 <input id="codigoSala" placeholder="CÓDIGO DA SALA" maxlength="6">
 <button id="entrarSala">Entrar na sala</button>
@@ -142,12 +149,24 @@ function movimentosSimples(x,y){
   }
   return res;
 }
+function expandirPrefixos(caps){
+  // modos não obrigatórios: pode parar a cadeia onde quiser, escolhendo quantas comer
+  const res=[],vistos=new Set();
+  caps.forEach(c=>{
+    for(let n=1;n<=c.capturadas.length;n++){
+      const parcial={caminho:c.caminho.slice(0,n),capturadas:c.capturadas.slice(0,n)};
+      const chave=parcial.caminho.flat().join(',');
+      if(!vistos.has(chave)){vistos.add(chave);res.push(parcial)}
+    }
+  });
+  return res;
+}
 function lancesDaPeca(x,y){
   const caps=capturasDe(x,y,tab,new Set());
   if(caps.length){
     if(regras()==='oficial'){const max=Math.max(...caps.map(c=>c.capturadas.length));
       return caps.filter(c=>c.capturadas.length===max)}
-    return caps;
+    return expandirPrefixos(caps);
   }
   return movimentosSimples(x,y);
 }
@@ -160,8 +179,10 @@ function todosLances(cor){
   if(caps.length&&regras()!=='sopro'){
     if(regras()==='oficial'){const max=Math.max(...caps.map(c=>c.capturadas.length));
       caps=caps.filter(c=>c.capturadas.length===max)}
+    else caps=caps.flatMap(c=>expandirPrefixos([c]).map(parcial=>({de:c.de,...parcial})));
     return caps;
   }
+  if(regras()==='sopro')caps=caps.flatMap(c=>expandirPrefixos([c]).map(parcial=>({de:c.de,...parcial})));
   return regras()==='sopro'?[...caps,...simples]:(caps.length?caps:simples);
 }
 function aplicar(lance,remoto){
@@ -227,7 +248,7 @@ function desenhar(){
   }
   destinos.forEach(l=>{const[x,y]=l.caminho[l.caminho.length-1];
     const cx=MARGEM+(VX(x)+0.5)*CASA,cy=MARGEM+(VY(y)+0.5)*CASA;
-    ctx.fillStyle=l.capturadas.length?'rgba(220,40,40,.75)':'rgba(40,140,40,.65)';
+    ctx.fillStyle=regras()==='sopro'?'rgba(230,230,230,.85)':(l.capturadas.length?'rgba(220,40,40,.75)':'rgba(40,140,40,.65)');
     ctx.beginPath();ctx.arc(cx,cy,CASA*0.16,0,7);ctx.fill();
   });
   const agora=performance.now();
@@ -257,7 +278,7 @@ canvas.addEventListener('pointerdown',evt=>{
   const x=VX(Math.floor(((evt.clientX-r.left)*800/r.width-MARGEM)/CASA));
   const y=VY(Math.floor(((evt.clientY-r.top)*800/r.height-MARGEM)/CASA));
   if(!dentro(x,y))return;
-  const lance=destinos.find(l=>{const[f]=[l.caminho[l.caminho.length-1]];return f[0]===x&&f[1]===y});
+  const lance=destinos.filter(l=>{const f=l.caminho[l.caminho.length-1];return f[0]===x&&f[1]===y}).sort((a,b)=>b.capturadas.length-a.capturadas.length)[0];
   if(lance){aplicar(lance);return}
   const p=tab[y][x];
   if(p&&p.c===turno){
@@ -337,8 +358,14 @@ function ligarConexao(conn,souAnfitriao){
 }
 let linkConvite='';
 document.getElementById('criarSala').onclick=()=>{
+  const regrasEscolhidas=document.getElementById('regrasConvite').value;
+  if(!regrasEscolhidas){
+    document.getElementById('sala').textContent='⚠️ Escolha as regras da partida antes de criar o convite.';
+    document.getElementById('regrasConvite').focus();return;
+  }
+  document.getElementById('regras').value=regrasEscolhidas;novoJogo();
   const codigo=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
-  linkConvite=location.origin+location.pathname+'?sala='+codigo;
+  linkConvite=location.origin+location.pathname+'?sala='+codigo+'&regras='+regrasEscolhidas;
   document.getElementById('sala').innerHTML='🔗 Convite criado! Compartilhe e depois entre pelo mesmo link — as cores são sorteadas.<br><button id="convite" style="margin-top:8px">🔗 Compartilhar convite</button> <button id="entrarConvite" style="margin-top:8px">▶️ Entrar na partida</button>';
   document.getElementById('entrarConvite').onclick=()=>{location.href=linkConvite};
   document.getElementById('convite').onclick=async()=>{
@@ -369,6 +396,14 @@ function entrarNaSala(codigo){
 document.getElementById('entrarSala').onclick=()=>entrarNaSala(document.getElementById('codigoSala').value);
 novoJogo();
 (function loop(){desenhar();requestAnimationFrame(loop)})();
-const salaURL=new URLSearchParams(location.search).get('sala');
+const paramsURL=new URLSearchParams(location.search);
+const regrasURL=paramsURL.get('regras');
+if(regrasURL&&['oficial','livre','sopro'].includes(regrasURL)){
+  document.getElementById('regras').value=regrasURL;
+  document.getElementById('regras').disabled=true;
+  document.getElementById('regrasConvite').value=regrasURL;
+  document.getElementById('regrasConvite').disabled=true;
+}
+const salaURL=paramsURL.get('sala');
 if(salaURL)entrarNaSala(salaURL.toUpperCase());
 </script></body></html>
