@@ -58,10 +58,11 @@
 <button id="telaCheia">⛶ Tela cheia</button>
 <hr style="width:100%;border-color:#4a3826">
 <button id="criarSala">🌐 Criar sala online</button>
+<button id="compartilharSala" style="display:none">🔗 Compartilhar convite</button>
 <input id="codigoSala" placeholder="CÓDIGO DA SALA" maxlength="6">
 <button id="entrarSala">Entrar na sala</button>
 <div id="sala"></div>
-<p class="ajuda">Toque numa peça para ver os movimentos e toque na casa de destino. No online, um cria a sala e passa o código para o outro.</p>
+<p class="ajuda">Toque numa peça para ver os movimentos e toque na casa de destino. No online, crie a sala e compartilhe o convite: quem abrir o link entra direto na partida.</p>
 </aside>
 </main>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
@@ -307,15 +308,28 @@ function prepararConexao(conn,souAnfitriao){
   });
   conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
 }
+let linkConvite='';
 document.getElementById('criarSala').onclick=()=>carregarPeerJS(()=>{
   const codigo=gerarCodigo();
   peer=new Peer('xadrez3d-caua-'+codigo.toLowerCase());
-  peer.on('open',()=>{document.getElementById('sala').textContent='🌐 Sala criada! Passe este código para o outro jogador: '+codigo+' (aguardando ele entrar…)'});
+  peer.on('open',()=>{
+    linkConvite=location.origin+location.pathname+'?sala='+codigo;
+    document.getElementById('compartilharSala').style.display='block';
+    document.getElementById('sala').textContent='🌐 Sala criada! Toque em "Compartilhar convite" e mande o link pra quem vai jogar com você (aguardando ele entrar…)';
+  });
   peer.on('connection',conn=>prepararConexao(conn,true));
   peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
 });
-document.getElementById('entrarSala').onclick=()=>{
-  const codigo=document.getElementById('codigoSala').value.trim().toUpperCase();
+document.getElementById('compartilharSala').onclick=async()=>{
+  if(!linkConvite)return;
+  const texto='Bora jogar xadrez comigo? Abre o link que você entra direto na minha sala: '+linkConvite;
+  try{
+    if(navigator.share){await navigator.share({title:'Xadrez 2D',text:texto,url:linkConvite});}
+    else{await navigator.clipboard.writeText(texto);document.getElementById('sala').textContent='✅ Convite copiado! É só colar e mandar pra quem vai jogar.';}
+  }catch(e){/* usuário cancelou o compartilhamento */}
+};
+function entrarNaSala(codigo){
+  codigo=(codigo||'').trim().toUpperCase();
   if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
   carregarPeerJS(()=>{
   peer=new Peer();
@@ -323,7 +337,16 @@ document.getElementById('entrarSala').onclick=()=>{
     prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false)});
   peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código e se a sala está aberta.'});
   });
-};
+}
+document.getElementById('entrarSala').onclick=()=>entrarNaSala(document.getElementById('codigoSala').value);
+// Convite por link: ?sala=CODIGO entra direto na sala de quem convidou
+const salaDoLink=new URLSearchParams(location.search).get('sala');
+if(salaDoLink){
+  document.getElementById('codigoSala').value=salaDoLink.toUpperCase();
+  document.querySelector('aside').classList.add('aberto');
+  document.getElementById('menuBtn').textContent='✕';
+  entrarNaSala(salaDoLink);
+}
 document.getElementById('telaCheia').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(()=>{});
