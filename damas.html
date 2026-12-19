@@ -123,7 +123,7 @@
 <div id="consentimento" style="display:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:30;
 background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.7);width:min(92vw,340px)">
 <p style="margin:0 0 12px">🔄 O oponente quer recomeçar a partida. Você concorda?</p>
-<button id="aceitarReinicio" style="background:#7fc24a;color:#10240a;margin-right:8px">✅ Concordar</button>
+<button id="aceitarReinicio" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;margin-right:8px">✅ Concordar</button>
 <button id="recusarReinicio" style="background:#c0392b">❌ Recusar</button></div>
 <button id="infoBtn" title="Regras do jogo">i</button>
 <div id="info"><h2>ℹ️ Como jogar</h2>
@@ -271,7 +271,7 @@ const IMG_PEDRAS={};Object.entries(PEDRAS).forEach(([k,v])=>{const i=new Image()
 function desenharPedra(cx,cy,p,escala=1){
   const img=IMG_PEDRAS[p.c+(p.dama?'d':'')];
   const tam=CASA*0.88*escala;
-  if(img&&img.complete&&img.naturalWidth){ctx.drawImage(img,cx-tam/2,cy-tam/2,tam,tam);return}
+  if(img&&img.complete&&img.naturalWidth){ctx.save();ctx.filter="saturate(1.25) contrast(1.05)";ctx.drawImage(img,cx-tam/2,cy-tam/2,tam,tam);ctx.restore();return}
   ctx.beginPath();ctx.arc(cx,cy,CASA*0.4*escala,0,7);
   ctx.fillStyle=p.c==='w'?'#f7f3ea':'#23201d';ctx.fill();
 }
@@ -281,7 +281,7 @@ function desenhar(){
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
     let cor=(x+y)%2?'#b07a4a':'#f3e2c2';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
-    if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
+    if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#f6c453';
     ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
   }
   destinos.forEach(l=>{const[x,y]=l.caminho[l.caminho.length-1];
@@ -457,4 +457,3 @@ if(regrasURL&&['oficial','livre','sopro'].includes(regrasURL)){
 const salaURL=paramsURL.get('sala');
 if(salaURL)entrarNaSala(salaURL.toUpperCase());
 </script></body></html>
-<!-- paineis -->
