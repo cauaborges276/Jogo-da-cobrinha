@@ -11,8 +11,9 @@
   #placar{font-size:20px;margin-bottom:10px}
   canvas{border:4px solid #3d2b16;border-radius:12px;max-width:94vw;height:auto;touch-action:none;box-shadow:0 12px 30px rgba(0,0,0,.55)}
   button{background:#57a639;color:#fff;border:0;border-radius:8px;padding:12px 26px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.4)}
-  .controles{display:grid;grid-template-columns:64px 64px 64px;gap:8px;margin-top:16px}
-  .controles button{margin:0;padding:16px 0;font-size:24px}
+  .controles{display:grid;grid-template-columns:76px 76px 76px;gap:8px;margin-top:16px;user-select:none;-webkit-user-select:none}
+  .controles button{margin:0;padding:20px 0;font-size:28px;background:rgba(87,166,57,.85);border:2px solid rgba(255,255,255,.35);touch-action:none}
+  .controles button:active{background:#a7e08b;color:#123524}
   .controles .vazio{background:transparent;box-shadow:none}
   p{margin-top:12px;color:#d8eccb;text-align:center}
 </style>
@@ -26,7 +27,7 @@
   <span class="vazio"></span><button data-dir="cima">⬆</button><span class="vazio"></span>
   <button data-dir="esquerda">⬅</button><button data-dir="baixo">⬇</button><button data-dir="direita">➡</button>
 </div>
-<p>Setas ou WASD no teclado, deslize o dedo na tela ou use os botões.</p>
+<p>No celular: deslize o dedo em qualquer direção na tela do jogo, segure e arraste para virar, ou use o controle touch abaixo. No teclado: setas ou WASD.</p>
 <script>
 const canvas=document.getElementById('jogo'),ctx=canvas.getContext('2d');
 const TAM=24,CEL=canvas.width/TAM;
@@ -107,9 +108,32 @@ document.getElementById('iniciar').onclick=function(){
 const DIRS={cima:{x:0,y:-1},baixo:{x:0,y:1},esquerda:{x:-1,y:0},direita:{x:1,y:0}};
 function mudar(d){if(!dir)return;const n=DIRS[d];if(n.x===-dir.x&&n.y===-dir.y)return;proxDir=n}
 document.addEventListener('keydown',e=>{const m={ArrowUp:'cima',ArrowDown:'baixo',ArrowLeft:'esquerda',ArrowRight:'direita',w:'cima',s:'baixo',a:'esquerda',d:'direita'}[e.key];if(m){e.preventDefault();mudar(m)}});
-document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>mudar(b.dataset.dir));
-let tx,ty;canvas.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY});
-canvas.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>Math.abs(dy))mudar(dx>0?'direita':'esquerda');else mudar(dy>0?'baixo':'cima')});
+// ===== Sistema touch (substitui as setas, igual ao jogo original) =====
+// 1) Deslizar o dedo (swipe) em qualquer direção sobre a tela do jogo
+// 2) Segurar e arrastar: a cobra vira conforme o dedo se move
+// 3) Controle touch (D-pad) abaixo da tela, com toque e segurar
+let tx=null,ty=null;
+function gestoTouch(x,y){
+  if(tx===null){tx=x;ty=y;return}
+  const dx=x-tx,dy=y-ty,LIMIAR=24; // distância mínima do deslize
+  if(Math.abs(dx)<LIMIAR&&Math.abs(dy)<LIMIAR)return;
+  if(Math.abs(dx)>Math.abs(dy))mudar(dx>0?'direita':'esquerda');
+  else mudar(dy>0?'baixo':'cima');
+  tx=x;ty=y; // reinicia o ponto: permite virar várias vezes sem tirar o dedo
+}
+canvas.addEventListener('touchstart',e=>{e.preventDefault();tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();gestoTouch(e.touches[0].clientX,e.touches[0].clientY)},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();tx=ty=null},{passive:false});
+canvas.addEventListener('touchcancel',()=>{tx=ty=null});
+// D-pad touch: responde no toque (sem esperar o clique) e repete se segurar
+document.querySelectorAll('[data-dir]').forEach(b=>{
+  let repetir=null;
+  const apertar=e=>{e.preventDefault();mudar(b.dataset.dir);clearInterval(repetir);repetir=setInterval(()=>mudar(b.dataset.dir),180)};
+  const soltar=()=>clearInterval(repetir);
+  b.addEventListener('touchstart',apertar,{passive:false});
+  b.addEventListener('touchend',soltar);b.addEventListener('touchcancel',soltar);
+  b.addEventListener('mousedown',apertar);b.addEventListener('mouseup',soltar);b.addEventListener('mouseleave',soltar);
+});
 cobra=[{x:10,y:10},{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};proxDir=dir;pontos=0;novaComida();desenhar();
 setInterval(()=>{if(!timer)desenhar()},90); // anima língua e maçã mesmo pausado
 </script>
