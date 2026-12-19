@@ -141,7 +141,7 @@ const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
 const MARGEM=40,CASA=(800-MARGEM*2)/8;
 const virado=()=>modo==='online'&&minhaCor==='b';
 const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
-let tab,turno,selecionada=null,destinos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,animacoes=[];
+let tab,turno,selecionada=null,destinos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,animacoes=[],animacaoSopro=null;
 const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
 const regras=()=>document.getElementById('regras').value;
 function novoJogo(){
@@ -315,6 +315,19 @@ function desenhar(){
   if(selecionada){const pulso=0.5+0.5*Math.sin(agora/220);
     ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
     ctx.strokeRect(MARGEM+VX(selecionada[0])*CASA+2,MARGEM+VY(selecionada[1])*CASA+2,CASA-4,CASA-4)}
+  if(animacaoSopro){
+    const t=(performance.now()-animacaoSopro.inicio)/900;
+    if(t>=1)animacaoSopro=null;
+    else{
+      const sx=MARGEM+(VX(animacaoSopro.x)+0.5)*CASA;
+      const sy=MARGEM+(VY(animacaoSopro.y)+0.5)*CASA-t*70;
+      ctx.save();ctx.globalAlpha=1-t;
+      desenharPedra(sx,sy,animacaoSopro.peca,1+t*0.25);
+      ctx.font='34px Arial';ctx.textAlign='center';
+      ctx.fillText('💨',sx+34,sy-18);
+      ctx.restore();
+    }
+  }
   ctx.fillStyle='#ffe1a1';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<8;i++){ctx.fillText('abcdefgh'[i],MARGEM+(VX(i)+0.5)*CASA,800-MARGEM/2);
     ctx.fillText(String(8-i),MARGEM/2,MARGEM+(VY(i)+0.5)*CASA)}
