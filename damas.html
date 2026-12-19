@@ -305,7 +305,7 @@ function desenhar(){
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
     if(p&&!animando.has(p))desenharPedra(MARGEM+(VX(x)+0.5)*CASA,MARGEM+(VY(y)+0.5)*CASA,p)}
   animacoes.forEach(a=>{
-    const total=(a.caminho.length-1)*260,t=Math.min(1,(agora-a.inicio)/Math.max(total,1));
+    const total=(a.caminho.length-1)*340,t=Math.min(1,(agora-a.inicio)/Math.max(total,1));
     const seg=Math.min(a.caminho.length-2,Math.floor(t*(a.caminho.length-1)));
     const st=t*(a.caminho.length-1)-seg,e=1-Math.pow(1-st,2);
     const[x1,y1]=a.caminho[seg],[x2,y2]=a.caminho[seg+1];
