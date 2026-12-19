@@ -169,7 +169,7 @@ function desenhar(){
     const cx=MARGEM+(x+0.5)*CASA,base=MARGEM+(y+1)*CASA-3;
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(cx,base-2,CASA*0.34,CASA*0.1,0,0,7);ctx.fill();
     if(img&&img.complete&&img.naturalWidth){
-      const altura=CASA*0.98,largura=altura*img.naturalWidth/img.naturalHeight;
+      const altura=CASA*0.9,largura=altura*img.naturalWidth/img.naturalHeight;
       ctx.drawImage(img,cx-largura/2,base-altura,largura,altura);
     }else{
       ctx.font=`${CASA*0.8}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
