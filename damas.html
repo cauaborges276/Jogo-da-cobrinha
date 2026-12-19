@@ -74,6 +74,16 @@
   #menuBtn:active{transform:scale(.92)}
   .ajuda{color:#b9b2a2}
   #sala{color:#ffc94d}
+
+  #infoBtn{position:fixed;top:14px;right:14px;z-index:11;width:46px;height:46px;border-radius:50%;border:0;
+  background:rgba(20,18,16,.94);color:#ffc94d;font-size:22px;font-weight:bold;cursor:pointer;
+  box-shadow:0 10px 26px rgba(0,0,0,.28);transition:transform .25s ease}
+  #infoBtn:active{transform:scale(.92)}
+  #info{position:fixed;top:70px;right:14px;z-index:12;width:min(88vw,340px);display:none;
+  background:rgba(22,20,18,.97);color:#f5efe2;border-radius:20px;padding:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);line-height:1.55;font-size:15px}
+  #info h2{color:#ffc94d;margin-bottom:10px}
+  #info p{margin-bottom:10px}
 </style></head><body>
 <main><div id="palco">
 <div class="barra"><span class="jogador">⚫ Pretas</span><span class="capturadas" id="capTopo"></span></div>
@@ -115,6 +125,13 @@ background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text
 <p style="margin:0 0 12px">🔄 O oponente quer recomeçar a partida. Você concorda?</p>
 <button id="aceitarReinicio" style="background:#7fc24a;color:#10240a;margin-right:8px">✅ Concordar</button>
 <button id="recusarReinicio" style="background:#c0392b">❌ Recusar</button></div>
+<button id="infoBtn" title="Regras do jogo">i</button>
+<div id="info"><h2>ℹ️ Como jogar</h2>
+<p><b>Objetivo:</b> capturar ou travar todas as pedras do adversário.</p>
+<p>A pedra anda 1 casa na diagonal para frente e captura para frente e para trás, pulando a pedra adversária. Toque numa pedra para ver os destinos.</p>
+<p><b>Oficiais brasileiras:</b> captura obrigatória e lei da maioria (comer o maior número possível). A dama voa pela diagonal.</p>
+<p><b>De boteco:</b> sem lei da maioria, você pode parar a captura em cadeia onde quiser. Com sopro, quem não captura perde a pedra que devia comer.</p>
+<p><b>Online:</b> escolha as regras (obrigatório), crie a sala, compartilhe o convite e entre pelo mesmo link. Cores sorteadas, tabuleiro invertido para as pretas e recomeço só com consentimento.</p></div>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
@@ -341,7 +358,19 @@ document.getElementById('recusarReinicio').onclick=()=>{
   document.getElementById('consentimento').style.display='none';
   if(conexao&&conexao.open)conexao.send({tipo:'reinicio-recusado'});
 };
+function fecharPaineis(exceto){
+  if(exceto!=='menu'){aside.classList.remove('aberto');document.getElementById('menuBtn').textContent='☰';}
+  if(exceto!=='config')document.getElementById('config').style.display='none';
+  if(exceto!=='info')document.getElementById('info').style.display='none';
+}
+document.getElementById('infoBtn').onclick=()=>{
+  const info=document.getElementById('info');
+  const abrir=info.style.display!=='block';
+  fecharPaineis('info');
+  info.style.display=abrir?'block':'none';
+};
 document.getElementById('menuBtn').onclick=()=>{
+  fecharPaineis('menu');
   const a=document.querySelector('aside');a.classList.toggle('aberto');
   document.getElementById('menuBtn').textContent=a.classList.contains('aberto')?'✕':'☰';
 };
