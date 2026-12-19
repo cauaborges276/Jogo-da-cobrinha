@@ -28,15 +28,14 @@ font-size:16px;padding:15px 34px;border-radius:999px;box-shadow:0 14px 34px rgba
 <p>Peças personalizadas, roque, en passant e multiplayer com sorteio de cores.</p><span class="jogar">▶ Jogar</span></a>
 <a class="card" href="damas.html"><span class="icone">⛀</span><h2>Damas</h2>
 <p>Regras oficiais brasileiras ou de boteco, com sopro e captura parcial.</p><span class="jogar">▶ Jogar</span></a>
-<a class="card" href="index.html"><span class="icone">🐍</span><h2>Cobrinha</h2>
-<p>A clássica, em 3D, só deslizando o dedo.</p><span class="jogar">▶ Jogar</span></a>
+
 </div>
 <button id="compartilhar">🔗 Compartilhar meus jogos</button>
 <div id="msg"></div>
 <script>
 document.getElementById('compartilhar').onclick=async()=>{
   const link=location.origin+location.pathname;
-  const texto='Joga comigo? Xadrez, damas e cobrinha num link só: '+link;
+  const texto='Joga comigo? Xadrez e damas num link só: '+link;
   try{
     if(navigator.share)await navigator.share({title:'Xadrez & Damas',text:texto,url:link});
     else{await navigator.clipboard.writeText(texto);
