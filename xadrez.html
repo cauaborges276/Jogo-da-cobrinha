@@ -40,6 +40,18 @@
   .capturadas{display:flex;flex-wrap:wrap;align-items:center}
   .capturadas img{width:26px;height:26px;object-fit:contain;margin-right:-8px}
   .vantagem{color:#f2c14e;margin-left:14px}
+  #jogos{position:fixed;left:14px;top:14px;z-index:21;display:flex;gap:6px;background:rgba(36,26,18,.92);
+    border:1px solid #4a3826;border-radius:999px;padding:5px}
+  #jogos a,#jogos span{color:#e8dcc8;text-decoration:none;font-weight:bold;font-size:14px;padding:7px 13px;border-radius:999px}
+  #jogos .atual{background:#f2c14e;color:#241a10}
+  #configBtn{position:fixed;left:14px;top:64px;z-index:21;width:44px;height:44px;border-radius:50%;
+    font-size:20px;background:rgba(36,26,18,.92);color:#f2c14e;border:1px solid #4a3826;padding:0}
+  #config{position:fixed;left:14px;top:116px;z-index:20;width:240px;background:#241a12;border:1px solid #4a3826;
+    border-radius:16px;padding:16px;display:none;flex-direction:column;gap:10px;box-shadow:0 18px 50px rgba(0,0,0,.65)}
+  #config.aberto{display:flex}
+  #config h2{font-size:17px;color:#f2c14e}
+  #config label{font-size:14px;color:#e8dcc8;display:flex;flex-direction:column;gap:6px}
+  #config select{padding:10px;border-radius:8px;font-size:14px;width:100%}
 </style>
 </head>
 <body>
@@ -65,6 +77,9 @@
 <p class="ajuda">Toque numa peça para ver os movimentos e toque na casa de destino. No online, crie a sala e compartilhe o convite: quem abrir o link entra direto na partida.</p>
 </aside>
 </main>
+<nav id="jogos"><span class="atual">♞ Xadrez</span><a href="damas.html">⛀ Damas</a></nav>
+<button id="configBtn" aria-label="Configurações">⚙️</button>
+<div id="config"><h2>⚙️ Configurações</h2><label>Coordenadas do tabuleiro<select id="cfgCoords"><option value="sim">Mostrar</option><option value="nao">Esconder</option></select></label><label>Animações de movimento<select id="cfgAnim"><option value="sim">Ligadas</option><option value="nao">Desligadas</option></select></label></div>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
@@ -156,7 +171,7 @@ function atualizarStatus(extra){
 }
 function aplicarMovimento(x1,y1,x2,y2){
   const p=tab[y1][x1];
-  animacoes=[{peca:p,x1,y1,x2,y2,inicio:performance.now()}];
+  animacoes=document.getElementById('cfgAnim').value==='sim'?[{peca:p,x1,y1,x2,y2,inicio:performance.now()}]:[];
   if(p.t==='k'&&Math.abs(x2-x1)===2&&tab[y1][x2===6?7:0])
     animacoes.push({peca:tab[y1][x2===6?7:0],x1:x2===6?7:0,y1,x2:x2===6?5:3,y2:y1,inicio:performance.now()});
   // en passant: captura o peão ao lado
@@ -252,11 +267,11 @@ function desenhar(){
     ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
     ctx.strokeRect(MARGEM+selecionada[0]*CASA+2,MARGEM+selecionada[1]*CASA+2,CASA-4,CASA-4);
   }
-  ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  if(document.getElementById('cfgCoords').value==='sim'){ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<8;i++){
     ctx.fillText('abcdefgh'[i],MARGEM+(i+0.5)*CASA,800-MARGEM/2);
     ctx.fillText(String(8-i),MARGEM/2,MARGEM+(i+0.5)*CASA);
-  }
+  }}
 }
 function casaDoClique(evt){
   const r=canvas.getBoundingClientRect();
@@ -352,6 +367,9 @@ document.getElementById('telaCheia').onclick=()=>{
   else document.documentElement.requestFullscreen().catch(()=>{});
   document.querySelector('aside').classList.remove('aberto');
   document.getElementById('menuBtn').textContent='☰';
+};
+document.getElementById('configBtn').onclick=()=>{
+  document.getElementById('config').classList.toggle('aberto');
 };
 document.getElementById('menuBtn').onclick=()=>{
   const a=document.querySelector('aside');a.classList.toggle('aberto');
