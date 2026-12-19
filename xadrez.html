@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Xadrez 3D Multiplayer</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:linear-gradient(180deg,#241a10,#0d0805);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px}
+  h1{color:#f2c14e;margin:6px 0;text-shadow:0 2px 8px #000}
+  #status{font-size:18px;margin:8px 0;min-height:24px;text-align:center}
+  canvas{border:5px solid #3d2b16;border-radius:12px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 16px 36px rgba(0,0,0,.65);cursor:pointer}
+  .linha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;max-width:96vw}
+  button{background:#8a5a2b;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:15px;font-weight:bold;cursor:pointer}
+  button.ativo{background:#f2c14e;color:#241a10}
+  input{padding:11px;border-radius:8px;border:2px solid #8a5a2b;font-size:15px;width:170px;text-transform:uppercase}
+  #sala{margin-top:10px;color:#f2c14e;font-weight:bold;text-align:center;word-break:break-all}
+  p{margin-top:10px;color:#e8dcc8;text-align:center;max-width:560px}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+<h1>♞ Xadrez 3D</h1>
+<div id="status">Brancas jogam</div>
+<canvas id="tabuleiro" width="600" height="600"></canvas>
+<div class="linha">
+  <button id="modoLocal" class="ativo">👥 2 jogadores</button>
+  <button id="modoPC">🤖 Contra o computador</button>
+  <button id="novo">🔄 Novo jogo</button>
+</div>
+<div class="linha">
+  <button id="criarSala">🌐 Criar sala online</button>
+  <input id="codigoSala" placeholder="CÓDIGO DA SALA" maxlength="12">
+  <button id="entrarSala">Entrar na sala</button>
+</div>
+<div id="sala"></div>
+<p>Toque numa peça para ver os movimentos possíveis e toque na casa de destino. No online, um jogador cria a sala e passa o código para o outro entrar.</p>
+<script>
+// ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
+const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
+const GLIFOS={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null;
+function novoJogo(){
+  tab=Array.from({length:8},()=>Array(8).fill(null));
+  const ordem=['r','n','b','q','k','b','n','r'];
+  ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
+  turno='w';selecionada=null;movimentos=[];ultimoMov=null;desenhar();atualizarStatus();
+}
+const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
+function movimentosPeca(x,y,ignorarXeque){
+  const p=tab[y][x];if(!p)return[];
+  const res=[],dir=p.c==='w'?-1:1;
+  const add=(nx,ny)=>{if(!dentro(nx,ny))return false;const alvo=tab[ny][nx];
+    if(!alvo){res.push([nx,ny]);return true} if(alvo.c!==p.c)res.push([nx,ny]); return false};
+  if(p.t==='p'){
+    if(dentro(x,y+dir)&&!tab[y+dir][x]){res.push([x,y+dir]);
+      const inicio=p.c==='w'?6:1;
+      if(y===inicio&&!tab[y+2*dir][x])res.push([x,y+2*dir]);}
+    [-1,1].forEach(dx=>{const nx=x+dx,ny=y+dir;
+      if(dentro(nx,ny)&&tab[ny][nx]&&tab[ny][nx].c!==p.c)res.push([nx,ny])});
+  }else if(p.t==='n'){[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]].forEach(([dx,dy])=>add(x+dx,y+dy));
+  }else if(p.t==='k'){for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(dx||dy)add(x+dx,y+dy);
+  }else{
+    const dirs=[];if(p.t!=='b')dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+    if(p.t!=='r')dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+    dirs.forEach(([dx,dy])=>{let nx=x+dx,ny=y+dy;while(add(nx,ny)){nx+=dx;ny+=dy}});
+  }
+  if(ignorarXeque)return res;
+  return res.filter(([nx,ny])=>{const guarda=tab[ny][nx];tab[ny][nx]=p;tab[y][x]=null;
+    const ok=!emXeque(p.c);tab[y][x]=p;tab[ny][nx]=guarda;return ok});
+}
+function emXeque(cor){
+  let rx,ry;for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];if(p&&p.t==='k'&&p.c===cor){rx=x;ry=y}}
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
+    if(p&&p.c!==cor&&movimentosPeca(x,y,true).some(([nx,ny])=>nx===rx&&ny===ry))return true}
+  return false;
+}
+function temMovimento(cor){for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
+  if(p&&p.c===cor&&movimentosPeca(x,y).length)return true}return false}
+function atualizarStatus(extra){
+  const nome=turno==='w'?'Brancas':'Pretas';let txt;
+  if(!temMovimento(turno))txt=emXeque(turno)?`🏆 Xeque-mate! ${turno==='w'?'Pretas':'Brancas'} vencem!`:'🤝 Empate (rei afogado)';
+  else txt=`${nome} jogam`+(emXeque(turno)?' — xeque!':'');
+  if(modo==='online'&&minhaCor)txt+=turno===minhaCor?' — sua vez!':' — vez do oponente';
+  document.getElementById('status').textContent=extra||txt;
+}
+function aplicarMovimento(x1,y1,x2,y2){
+  const p=tab[y1][x1];tab[y2][x2]=p;tab[y1][x1]=null;
+  if(p.t==='p'&&(y2===0||y2===7))p.t='q'; // promoção automática para rainha
+  ultimoMov=[x1,y1,x2,y2];turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
+  desenhar();atualizarStatus();
+  if(modo==='pc'&&turno==='b'&&temMovimento('b'))setTimeout(jogadaPC,450);
+}
+function tentarMover(x1,y1,x2,y2,remoto){
+  if(!movimentosPeca(x1,y1).some(([nx,ny])=>nx===x2&&ny===y2))return false;
+  aplicarMovimento(x1,y1,x2,y2);
+  if(modo==='online'&&!remoto&&conexao&&conexao.open)conexao.send({tipo:'movimento',x1,y1,x2,y2});
+  return true;
+}
+// computador simples: captura a peça mais valiosa ou move aleatório
+function jogadaPC(){
+  const valor={p:1,n:3,b:3,r:5,q:9,k:0};let opcoes=[];
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
+    if(p&&p.c==='b')movimentosPeca(x,y).forEach(([nx,ny])=>{
+      const alvo=tab[ny][nx];opcoes.push({x,y,nx,ny,ganho:alvo?valor[alvo.t]:0})})}
+  if(!opcoes.length)return;
+  opcoes.sort((a,b)=>b.ganho-a.ganho);
+  const melhores=opcoes.filter(o=>o.ganho===opcoes[0].ganho);
+  const m=melhores[Math.floor(Math.random()*melhores.length)];
+  aplicarMovimento(m.x,m.y,m.nx,m.ny);
+}
+// ===== desenho 3D em perspectiva =====
+function proj(x,y,alt){
+  const prof=y/8,escala=600/11.2;
+  return {x:300+(x-4)*escala*(0.78+prof*0.42),y:64+prof*452-(alt||0)*escala*(0.78+prof*0.42),s:escala*(0.78+prof*0.42)};
+}
+function quad(p1,p2,p3,p4,cor){ctx.fillStyle=cor;ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.lineTo(p2.x,p2.y);ctx.lineTo(p3.x,p3.y);ctx.lineTo(p4.x,p4.y);ctx.fill()}
+function desenhar(){
+  const fundo=ctx.createLinearGradient(0,0,0,600);fundo.addColorStop(0,'#3a2a18');fundo.addColorStop(1,'#17100a');
+  ctx.fillStyle=fundo;ctx.fillRect(0,0,600,600);
+  // moldura de madeira
+  quad(proj(-0.55,-0.55,0),proj(8.55,-0.55,0),proj(8.55,8.55,0),proj(-0.55,8.55,0),'#5b3a1a');
+  quad(proj(-0.55,8.55,0),proj(8.55,8.55,0),proj(8.55,8.55,-0.7),proj(-0.55,8.55,-0.7),'#3d2812');
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    let cor=(x+y)%2?'#9c6642':'#ecd7b0';
+    if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
+    if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
+    quad(proj(x,y,0),proj(x+1,y,0),proj(x+1,y+1,0),proj(x,y+1,0),cor);
+  }
+  movimentos.forEach(([x,y])=>{const p=proj(x+0.5,y+0.5,0);
+    ctx.fillStyle=tab[y][x]?'rgba(220,40,40,.75)':'rgba(40,140,40,.65)';
+    ctx.beginPath();ctx.ellipse(p.x,p.y,p.s*0.17,p.s*0.11,0,0,7);ctx.fill()});
+  // peças do fundo para a frente, com sombra e profundidade
+  const pecas=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)if(tab[y][x])pecas.push([x,y,tab[y][x]]);
+  pecas.sort((a,b)=>a[1]-b[1]);
+  pecas.forEach(([x,y,p])=>{
+    const base=proj(x+0.5,y+0.5,0),topo=proj(x+0.5,y+0.5,0.95);
+    ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(base.x+4,base.y+3,base.s*0.34,base.s*0.14,0,0,7);ctx.fill();
+    ctx.font=`${base.s*1.02}px "Segoe UI Symbol","Noto Sans Symbols 2",serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(GLIFOS[p.t],topo.x+3,topo.y+5);
+    ctx.fillStyle=p.c==='w'?'#faf3e3':'#1c1c22';
+    ctx.strokeStyle=p.c==='w'?'#8a6d3b':'#c9c9d4';ctx.lineWidth=1.6;
+    ctx.fillText(GLIFOS[p.t],topo.x,topo.y);ctx.strokeText(GLIFOS[p.t],topo.x,topo.y);
+  });
+  // coordenadas
+  ctx.fillStyle='#f2c14e';ctx.font='bold 15px Arial';
+  for(let i=0;i<8;i++){const p=proj(i+0.5,8.32,0);ctx.fillText('abcdefgh'[i],p.x,p.y);
+    const q=proj(-0.32,i+0.5,0);ctx.fillText(String(8-i),q.x,q.y)}
+}
+function casaDoClique(evt){
+  const r=canvas.getBoundingClientRect();
+  const px=(evt.clientX-r.left)*600/r.width,py=(evt.clientY-r.top)*600/r.height;
+  let melhor=null,menor=1e9;
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=proj(x+0.5,y+0.5,0);
+    const d=(p.x-px)**2+(p.y-py)**2;if(d<menor){menor=d;melhor=[x,y]}}
+  return menor<2600?melhor:null;
+}
+canvas.addEventListener('pointerdown',evt=>{
+  if(modo==='pc'&&turno==='b')return;
+  if(modo==='online'&&turno!==minhaCor)return;
+  const casa=casaDoClique(evt);if(!casa)return;
+  const [x,y]=casa;
+  if(selecionada&&tentarMover(selecionada[0],selecionada[1],x,y))return;
+  const p=tab[y][x];
+  if(p&&p.c===turno){selecionada=[x,y];movimentos=movimentosPeca(x,y)}
+  else{selecionada=null;movimentos=[]}
+  desenhar();
+});
+// ===== modos =====
+const botoes={local:document.getElementById('modoLocal'),pc:document.getElementById('modoPC')};
+function definirModo(m){modo=m;botoes.local.classList.toggle('ativo',m==='local');botoes.pc.classList.toggle('ativo',m==='pc');novoJogo()}
+botoes.local.onclick=()=>definirModo('local');
+botoes.pc.onclick=()=>definirModo('pc');
+document.getElementById('novo').onclick=()=>{
+  novoJogo();
+  if(modo==='online'&&conexao&&conexao.open)conexao.send({tipo:'novo'});
+};
+// ===== multiplayer online por código de sala =====
+function gerarCodigo(){const letras='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=letras[Math.floor(Math.random()*letras.length)];return c}
+function prepararConexao(conn,souAnfitriao){
+  conexao=conn;
+  conn.on('open',()=>{
+    modo='online';minhaCor=souAnfitriao?'w':'b';novoJogo();
+    document.getElementById('sala').textContent=souAnfitriao?'✅ Oponente entrou! Você joga de brancas.':'✅ Conectado! Você joga de pretas.';
+    atualizarStatus();
+  });
+  conn.on('data',dados=>{
+    if(dados.tipo==='movimento')tentarMover(dados.x1,dados.y1,dados.x2,dados.y2,true);
+    if(dados.tipo==='novo')novoJogo();
+  });
+  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
+}
+document.getElementById('criarSala').onclick=()=>{
+  if(typeof Peer==='undefined'){document.getElementById('sala').textContent='⚠️ O multiplayer não carregou nesta página. Abra pelo GitHub Pages ou tente de novo.';return}
+  const codigo=gerarCodigo();
+  peer=new Peer('xadrez3d-caua-'+codigo.toLowerCase());
+  peer.on('open',()=>{document.getElementById('sala').textContent='🌐 Sala criada! Passe este código para o outro jogador: '+codigo+' (aguardando ele entrar…)'});
+  peer.on('connection',conn=>prepararConexao(conn,true));
+  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
+};
+document.getElementById('entrarSala').onclick=()=>{
+  const codigo=document.getElementById('codigoSala').value.trim().toUpperCase();
+  if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
+  if(typeof Peer==='undefined'){document.getElementById('sala').textContent='⚠️ O multiplayer não carregou nesta página. Abra pelo GitHub Pages ou tente de novo.';return}
+  peer=new Peer();
+  peer.on('open',()=>{document.getElementById('sala').textContent='Conectando na sala '+codigo+'…';
+    prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false)});
+  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código e se a sala está aberta.'});
+};
+novoJogo();
+</script>
+</body>
+</html>
