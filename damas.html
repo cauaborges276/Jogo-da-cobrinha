@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Damas</title><style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:linear-gradient(180deg,#241a10,#0d0805);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px}
+  h1{color:#f2c14e;margin:6px 0;text-shadow:0 2px 8px #000}
+  #status{font-size:18px;margin:8px 0;min-height:24px;text-align:center}
+  canvas{border:5px solid #3d2b16;border-radius:12px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 16px 36px rgba(0,0,0,.65);cursor:pointer}
+  .linha{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px;max-width:96vw}
+  button{background:#8a5a2b;color:#fff;border:0;border-radius:8px;padding:11px 16px;font-size:15px;font-weight:bold;cursor:pointer}
+  button.ativo{background:#f2c14e;color:#241a10}
+  input{padding:11px;border-radius:8px;border:2px solid #8a5a2b;font-size:15px;width:170px;text-transform:uppercase}
+  #sala{margin-top:10px;color:#f2c14e;font-weight:bold;text-align:center;word-break:break-all}
+  p{margin-top:10px;color:#e8dcc8;text-align:center;max-width:560px}
+  main{display:flex;gap:14px;align-items:flex-start;justify-content:center;width:100%}
+  aside{width:200px;flex:none;background:#241a12;border:1px solid #4a3826;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+  aside h1{font-size:24px}
+  aside button{width:100%}
+  aside input{width:100%}
+  canvas{width:min(94vw,92vh,820px)}
+  @media(max-width:640px){aside{width:126px;padding:10px}aside h1{font-size:17px}button{padding:9px 5px;font-size:12px}canvas{width:calc(100vw - 150px)}}
+  aside{position:fixed;right:14px;bottom:76px;z-index:20;width:230px;max-height:82vh;overflow:auto;
+    transform:translateY(16px) scale(.96);opacity:0;pointer-events:none;transition:all .25s ease;
+    box-shadow:0 18px 50px rgba(0,0,0,.65)}
+  aside.aberto{transform:none;opacity:1;pointer-events:auto}
+  #menuBtn{position:fixed;right:16px;bottom:16px;z-index:21;width:54px;height:54px;border-radius:50%;
+    font-size:24px;line-height:1;background:#f2c14e;color:#241a10;box-shadow:0 10px 28px rgba(0,0,0,.6);padding:0}
+  canvas{width:min(97vw,94vh,900px)}
+  body{padding:0}
+  main{height:100dvh;align-items:center}
+  #palco{display:flex;flex-direction:column;align-items:center;gap:6px}
+  canvas{width:min(100vw,calc(100dvh - 104px),900px);border:0;border-radius:6px}
+  .barra{width:min(100vw,calc(100dvh - 104px),900px);display:flex;align-items:center;gap:10px;
+    padding:4px 10px;color:#e8dcc8;font-weight:bold;min-height:42px}
+  .barra .jogador{flex:none}
+  .capturadas{display:flex;flex-wrap:wrap;align-items:center}
+  .capturadas img{width:26px;height:26px;object-fit:contain;margin-right:-8px}
+  .vantagem{color:#f2c14e;margin-left:14px}
+</style></head><body>
+<main><div id="palco">
+<div class="barra"><span class="jogador">⚫ Pretas</span><span class="capturadas" id="capTopo"></span></div>
+<canvas id="tabuleiro" width="800" height="800"></canvas>
+<div class="barra"><span class="jogador">⚪ Brancas</span><span class="capturadas" id="capBase"></span></div>
+</div>
+<aside>
+<h1>⛀ Damas</h1><div id="status">Brancas jogam</div>
+<button id="modoLocal" class="ativo">👥 2 jogadores</button>
+<button id="modoIA">🤖 Contra o computador</button>
+<button id="novo">🔄 Novo jogo</button>
+<button id="telaCheia">⛶ Tela cheia</button>
+<hr style="width:100%;border-color:#4a3826">
+<label style="font-size:13px;color:#e8dcc8">Regras
+<select id="regras" style="width:100%;padding:10px;border-radius:8px;margin-top:6px;font-size:14px">
+<option value="oficial">Oficiais brasileiras (lei da maioria)</option>
+<option value="livre">De boteco: captura obrigatória, sem maioria</option>
+<option value="sopro">De boteco com sopro</option>
+</select></label>
+<hr style="width:100%;border-color:#4a3826">
+<button id="criarSala">🌐 Criar sala online</button>
+<input id="codigoSala" placeholder="CÓDIGO DA SALA" maxlength="6">
+<button id="entrarSala">Entrar na sala</button>
+<div id="sala"></div>
+<p class="ajuda">Toque numa pedra para ver os movimentos. Captura é obrigatória e em cadeia; a dama voa pela diagonal.</p>
+</aside></main>
+<button id="menuBtn" aria-label="Abrir menu">☰</button>
+<script>
+const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
+const MARGEM=40,CASA=(800-MARGEM*2)/8;
+let tab,turno,selecionada=null,destinos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,animacoes=[];
+const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
+const regras=()=>document.getElementById('regras').value;
+function novoJogo(){
+  tab=Array.from({length:8},()=>Array(8).fill(null));
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2===1){
+    if(y<3)tab[y][x]={c:'b',dama:false};
+    if(y>4)tab[y][x]={c:'w',dama:false};
+  }
+  turno='w';selecionada=null;destinos=[];ultimoMov=null;atualizarStatus();
+}
+// sequências de captura a partir de (x,y); peças capturadas ficam no tabuleiro até o fim
+function capturasDe(x,y,tabuleiro,capturadas){
+  const p=tabuleiro[y][x];if(!p)return[];
+  const res=[];
+  for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){
+    if(!p.dama){
+      const mx=x+dx,my=y+dy,nx=x+2*dx,ny=y+2*dy;
+      if(dentro(nx,ny)&&tabuleiro[my][mx]&&tabuleiro[my][mx].c!==p.c&&!capturadas.has(mx+','+my)&&!tabuleiro[ny][nx]){
+        const nt=tabuleiro.map(l=>l.slice());nt[ny][nx]=p;nt[y][x]=null;
+        const nc=new Set(capturadas);nc.add(mx+','+my);
+        const resto=capturasDe(nx,ny,nt,nc);
+        if(resto.length)resto.forEach(r=>res.push({caminho:[[nx,ny],...r.caminho],capturadas:[[mx,my],...r.capturadas]}));
+        else res.push({caminho:[[nx,ny]],capturadas:[[mx,my]]});
+      }
+    }else{
+      let mx=x+dx,my=y+dy;
+      while(dentro(mx,my)&&!tabuleiro[my][mx]){mx+=dx;my+=dy}
+      if(dentro(mx,my)&&tabuleiro[my][mx].c!==p.c&&!capturadas.has(mx+','+my)){
+        let nx=mx+dx,ny=my+dy;
+        while(dentro(nx,ny)&&!tabuleiro[ny][nx]){
+          const nt=tabuleiro.map(l=>l.slice());nt[ny][nx]=p;nt[y][x]=null;
+          const nc=new Set(capturadas);nc.add(mx+','+my);
+          const resto=capturasDe(nx,ny,nt,nc);
+          if(resto.length)resto.forEach(r=>res.push({caminho:[[nx,ny],...r.caminho],capturadas:[[mx,my],...r.capturadas]}));
+          else res.push({caminho:[[nx,ny]],capturadas:[[mx,my]]});
+          nx+=dx;ny+=dy;
+        }
+      }
+    }
+  }
+  return res;
+}
+function movimentosSimples(x,y){
+  const p=tab[y][x];if(!p)return[];const res=[];
+  if(!p.dama){const dir=p.c==='w'?-1:1;
+    for(const dx of[-1,1])if(dentro(x+dx,y+dir)&&!tab[y+dir][x+dx])res.push({caminho:[[x+dx,y+dir]],capturadas:[]});
+  }else for(const[dx,dy]of[[1,1],[1,-1],[-1,1],[-1,-1]]){
+    let nx=x+dx,ny=y+dy;
+    while(dentro(nx,ny)&&!tab[ny][nx]){res.push({caminho:[[nx,ny]],capturadas:[]});nx+=dx;ny+=dy}
+  }
+  return res;
+}
+function lancesDaPeca(x,y){
+  const caps=capturasDe(x,y,tab,new Set());
+  if(caps.length){
+    if(regras()==='oficial'){const max=Math.max(...caps.map(c=>c.capturadas.length));
+      return caps.filter(c=>c.capturadas.length===max)}
+    return caps;
+  }
+  return movimentosSimples(x,y);
+}
+function todosLances(cor){
+  let caps=[],simples=[];
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];if(!p||p.c!==cor)continue;
+    capturasDe(x,y,tab,new Set()).forEach(c=>caps.push({de:[x,y],...c}));
+    movimentosSimples(x,y).forEach(c=>simples.push({de:[x,y],...c}));
+  }
+  if(caps.length&&regras()!=='sopro'){
+    if(regras()==='oficial'){const max=Math.max(...caps.map(c=>c.capturadas.length));
+      caps=caps.filter(c=>c.capturadas.length===max)}
+    return caps;
+  }
+  return regras()==='sopro'?[...caps,...simples]:(caps.length?caps:simples);
+}
+function aplicar(lance,remoto){
+  const[x1,y1]=lance.de;const p=tab[y1][x1];
+  // sopro: jogou sem capturar tendo captura -> a pedra que devia comer é soprada
+  let soprada=null;
+  if(regras()==='sopro'&&!lance.capturadas.length){
+    const caps=todosLances(turno).filter(l=>l.capturadas.length);
+    if(caps.length)soprada=caps[0].de;
+  }
+  animacoes=[{peca:p,caminho:[[x1,y1],...lance.caminho],inicio:performance.now()}];
+  const[fx,fy]=lance.caminho[lance.caminho.length-1];
+  tab[fy][fx]=p;tab[y1][x1]=null;
+  lance.capturadas.forEach(([cx,cy])=>tab[cy][cx]=null);
+  if(!p.dama&&(fy===0||fy===7))p.dama=true;
+  if(soprada&&!(soprada[0]===fx&&soprada[1]===fy))tab[soprada[1]][soprada[0]]=null;
+  ultimoMov=[x1,y1,fx,fy];selecionada=null;destinos=[];
+  turno=turno==='w'?'b':'w';
+  atualizarStatus(soprada?'💨 Sopro! A pedra que não capturou saiu do jogo.':null);
+  if(!remoto&&conexao&&conexao.open)conexao.send({tipo:'lance',lance});
+  if(modo==='ia'&&turno==='b')setTimeout(jogadaIA,650);
+}
+function jogadaIA(){
+  const lances=todosLances('b');if(!lances.length)return;
+  lances.sort((a,b)=>b.capturadas.length-a.capturadas.length);
+  const melhores=lances.filter(l=>l.capturadas.length===lances[0].capturadas.length);
+  aplicar(melhores[Math.floor(Math.random()*melhores.length)]);
+}
+function atualizarBarras(){
+  const conta=c=>tab.flat().filter(p=>p&&p.c===c).length;
+  const disco=c=>`<span style="display:inline-block;width:20px;height:20px;border-radius:50%;margin-right:-7px;background:${c==='w'?'radial-gradient(circle at 35% 30%,#fff,#cfd6dd)':'radial-gradient(circle at 35% 30%,#555,#111)'};border:2px solid ${c==='w'?'#8a97a5':'#000'}"></span>`;
+  document.getElementById('capTopo').innerHTML=disco('w').repeat(12-conta('w'));
+  document.getElementById('capBase').innerHTML=disco('b').repeat(12-conta('b'));
+}
+function atualizarStatus(extra){
+  const lances=todosLances(turno);
+  let txt=(turno==='w'?'Brancas':'Pretas')+' jogam';
+  if(!lances.length)txt='🏆 '+(turno==='w'?'Pretas':'Brancas')+' venceram!';
+  document.getElementById('status').textContent=extra||txt;
+  atualizarBarras();
+}
+function desenharPedra(cx,cy,p,escala=1){
+  const r=CASA*0.4*escala;
+  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(cx,cy+r*0.75,r*0.95,r*0.3,0,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(cx-r*0.35,cy-r*0.4,r*0.15,cx,cy,r);
+  if(p.c==='w'){g.addColorStop(0,'#ffffff');g.addColorStop(1,'#c3ccd6')}
+  else{g.addColorStop(0,'#5a5a66');g.addColorStop(1,'#101016')}
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+  ctx.strokeStyle=p.c==='w'?'#8a97a5':'#000';ctx.lineWidth=2;ctx.stroke();
+  ctx.strokeStyle=p.c==='w'?'rgba(120,135,155,.65)':'rgba(200,200,220,.35)';
+  ctx.beginPath();ctx.arc(cx,cy,r*0.68,0,7);ctx.stroke();
+  if(p.dama){ctx.fillStyle='#f2c14e';ctx.font=`bold ${r*0.95}px Arial`;
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('♛',cx,cy+1)}
+}
+function desenhar(){
+  const fundo=ctx.createLinearGradient(0,0,800,800);fundo.addColorStop(0,'#5b3a1a');fundo.addColorStop(1,'#33200e');
+  ctx.fillStyle=fundo;ctx.fillRect(0,0,800,800);
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+    let cor=(x+y)%2?'#9c6642':'#ecd7b0';
+    if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
+    if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
+    ctx.fillStyle=cor;ctx.fillRect(MARGEM+x*CASA,MARGEM+y*CASA,CASA,CASA);
+  }
+  destinos.forEach(l=>{const[x,y]=l.caminho[l.caminho.length-1];
+    const cx=MARGEM+(x+0.5)*CASA,cy=MARGEM+(y+0.5)*CASA;
+    ctx.fillStyle=l.capturadas.length?'rgba(220,40,40,.75)':'rgba(40,140,40,.65)';
+    ctx.beginPath();ctx.arc(cx,cy,CASA*0.16,0,7);ctx.fill();
+  });
+  const agora=performance.now();
+  animacoes=animacoes.filter(a=>agora-a.inicio<a.caminho.length*260);
+  const animando=new Set(animacoes.map(a=>a.peca));
+  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
+    if(p&&!animando.has(p))desenharPedra(MARGEM+(x+0.5)*CASA,MARGEM+(y+0.5)*CASA,p)}
+  animacoes.forEach(a=>{
+    const total=(a.caminho.length-1)*260,t=Math.min(1,(agora-a.inicio)/Math.max(total,1));
+    const seg=Math.min(a.caminho.length-2,Math.floor(t*(a.caminho.length-1)));
+    const st=t*(a.caminho.length-1)-seg,e=1-Math.pow(1-st,2);
+    const[x1,y1]=a.caminho[seg],[x2,y2]=a.caminho[seg+1];
+    const gx=x1+(x2-x1)*e,gy=y1+(y2-y1)*e;
+    desenharPedra(MARGEM+(gx+0.5)*CASA,MARGEM+(gy+0.5)*CASA-Math.sin(st*Math.PI)*12,a.peca,1+Math.sin(st*Math.PI)*0.07);
+  });
+  if(selecionada){const pulso=0.5+0.5*Math.sin(agora/220);
+    ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
+    ctx.strokeRect(MARGEM+selecionada[0]*CASA+2,MARGEM+selecionada[1]*CASA+2,CASA-4,CASA-4)}
+  ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let i=0;i<8;i++){ctx.fillText('abcdefgh'[i],MARGEM+(i+0.5)*CASA,800-MARGEM/2);
+    ctx.fillText(String(8-i),MARGEM/2,MARGEM+(i+0.5)*CASA)}
+}
+canvas.addEventListener('pointerdown',evt=>{
+  if(modo==='ia'&&turno==='b')return;
+  if(modo==='online'&&turno!==minhaCor)return;
+  const r=canvas.getBoundingClientRect();
+  const x=Math.floor(((evt.clientX-r.left)*800/r.width-MARGEM)/CASA);
+  const y=Math.floor(((evt.clientY-r.top)*800/r.height-MARGEM)/CASA);
+  if(!dentro(x,y))return;
+  const lance=destinos.find(l=>{const[f]=[l.caminho[l.caminho.length-1]];return f[0]===x&&f[1]===y});
+  if(lance){aplicar(lance);return}
+  const p=tab[y][x];
+  if(p&&p.c===turno){
+    const permitidos=todosLances(turno).filter(l=>l.de[0]===x&&l.de[1]===y);
+    selecionada=[x,y];destinos=permitidos;
+    if(!permitidos.length)atualizarStatus('⚠️ Captura obrigatória: outra pedra precisa comer.');
+  }else{selecionada=null;destinos=[]}
+});
+const botoes={local:document.getElementById('modoLocal'),ia:document.getElementById('modoIA')};
+function definirModo(m){modo=m;botoes.local.classList.toggle('ativo',m==='local');
+  botoes.ia.classList.toggle('ativo',m==='ia');novoJogo()}
+botoes.local.onclick=()=>definirModo('local');
+botoes.ia.onclick=()=>definirModo('ia');
+document.getElementById('novo').onclick=()=>{novoJogo();
+  if(conexao&&conexao.open)conexao.send({tipo:'novo'})};
+document.getElementById('regras').onchange=()=>novoJogo();
+document.getElementById('telaCheia').onclick=()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>{});
+  document.querySelector('aside').classList.remove('aberto');
+  document.getElementById('menuBtn').textContent='☰';
+};
+document.getElementById('menuBtn').onclick=()=>{
+  const a=document.querySelector('aside');a.classList.toggle('aberto');
+  document.getElementById('menuBtn').textContent=a.classList.contains('aberto')?'✕':'☰';
+};
+// ===== multiplayer por código de sala (PeerJS) =====
+function carregarPeerJS(callback){
+  if(typeof Peer!=='undefined'){callback();return}
+  document.getElementById('sala').textContent='Carregando o multiplayer…';
+  const script=document.createElement('script');
+  script.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  script.onload=callback;
+  script.onerror=()=>{document.getElementById('sala').textContent='⚠️ Não consegui carregar o multiplayer.'};
+  document.head.appendChild(script);
+}
+function ligarConexao(conn,souAnfitriao){
+  conexao=conn;modo='online';minhaCor=souAnfitriao?'w':'b';novoJogo();
+  document.getElementById('sala').textContent=souAnfitriao?'✅ Oponente entrou! Você joga de brancas.':'✅ Conectado! Você joga de pretas.';
+  conn.on('data',dados=>{
+    if(dados.tipo==='lance')aplicar(dados.lance,true);
+    if(dados.tipo==='novo')novoJogo();
+  });
+  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
+}
+document.getElementById('criarSala').onclick=()=>carregarPeerJS(()=>{
+  const codigo=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+  peer=new Peer('damas-caua-'+codigo);
+  peer.on('open',()=>{document.getElementById('sala').innerHTML=
+    '🌐 Sala criada! Código: <b>'+codigo+'</b><br><button id="convite" style="margin-top:8px">🔗 Compartilhar convite</button>';
+    document.getElementById('convite').onclick=async()=>{
+      const link=location.origin+location.pathname+'?sala='+codigo;
+      const texto='Bora jogar damas comigo? Entra direto na minha sala: '+link;
+      if(navigator.share){try{await navigator.share({title:'Damas',text:texto,url:link})}catch(e){}}
+      else{await navigator.clipboard.writeText(texto);
+        document.getElementById('sala').textContent='✅ Convite copiado! Cola onde quiser.'}
+    };
+  });
+  peer.on('connection',conn=>ligarConexao(conn,true));
+  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
+});
+function entrarNaSala(codigo){carregarPeerJS(()=>{
+  peer=new Peer();
+  peer.on('open',()=>{
+    const conn=peer.connect('damas-caua-'+codigo);
+    conn.on('open',()=>ligarConexao(conn,false));
+  });
+  peer.on('error',()=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código.'});
+})}
+document.getElementById('entrarSala').onclick=()=>{
+  const codigo=document.getElementById('codigoSala').value.trim().toUpperCase();
+  if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
+  entrarNaSala(codigo);
+};
+novoJogo();
+(function loop(){desenhar();requestAnimationFrame(loop)})();
+const salaURL=new URLSearchParams(location.search).get('sala');
+if(salaURL)entrarNaSala(salaURL.toUpperCase());
+</script></body></html>
