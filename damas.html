@@ -82,6 +82,8 @@
 <script>
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
 const MARGEM=40,CASA=(800-MARGEM*2)/8;
+const virado=()=>modo==='online'&&minhaCor==='b';
+const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
 let tab,turno,selecionada=null,destinos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,animacoes=[];
 const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
 const regras=()=>document.getElementById('regras').value;
@@ -216,10 +218,10 @@ function desenhar(){
     let cor=(x+y)%2?'#9c6642':'#ecd7b0';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
     if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
-    ctx.fillStyle=cor;ctx.fillRect(MARGEM+x*CASA,MARGEM+y*CASA,CASA,CASA);
+    ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
   }
   destinos.forEach(l=>{const[x,y]=l.caminho[l.caminho.length-1];
-    const cx=MARGEM+(x+0.5)*CASA,cy=MARGEM+(y+0.5)*CASA;
+    const cx=MARGEM+(VX(x)+0.5)*CASA,cy=MARGEM+(VY(y)+0.5)*CASA;
     ctx.fillStyle=l.capturadas.length?'rgba(220,40,40,.75)':'rgba(40,140,40,.65)';
     ctx.beginPath();ctx.arc(cx,cy,CASA*0.16,0,7);ctx.fill();
   });
@@ -227,28 +229,28 @@ function desenhar(){
   animacoes=animacoes.filter(a=>agora-a.inicio<a.caminho.length*260);
   const animando=new Set(animacoes.map(a=>a.peca));
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
-    if(p&&!animando.has(p))desenharPedra(MARGEM+(x+0.5)*CASA,MARGEM+(y+0.5)*CASA,p)}
+    if(p&&!animando.has(p))desenharPedra(MARGEM+(VX(x)+0.5)*CASA,MARGEM+(VY(y)+0.5)*CASA,p)}
   animacoes.forEach(a=>{
     const total=(a.caminho.length-1)*260,t=Math.min(1,(agora-a.inicio)/Math.max(total,1));
     const seg=Math.min(a.caminho.length-2,Math.floor(t*(a.caminho.length-1)));
     const st=t*(a.caminho.length-1)-seg,e=1-Math.pow(1-st,2);
     const[x1,y1]=a.caminho[seg],[x2,y2]=a.caminho[seg+1];
     const gx=x1+(x2-x1)*e,gy=y1+(y2-y1)*e;
-    desenharPedra(MARGEM+(gx+0.5)*CASA,MARGEM+(gy+0.5)*CASA-Math.sin(st*Math.PI)*12,a.peca,1+Math.sin(st*Math.PI)*0.07);
+    desenharPedra(MARGEM+((virado()?7-gx:gx)+0.5)*CASA,MARGEM+((virado()?7-gy:gy)+0.5)*CASA-Math.sin(st*Math.PI)*12,a.peca,1+Math.sin(st*Math.PI)*0.07);
   });
   if(selecionada){const pulso=0.5+0.5*Math.sin(agora/220);
     ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
-    ctx.strokeRect(MARGEM+selecionada[0]*CASA+2,MARGEM+selecionada[1]*CASA+2,CASA-4,CASA-4)}
+    ctx.strokeRect(MARGEM+VX(selecionada[0])*CASA+2,MARGEM+VY(selecionada[1])*CASA+2,CASA-4,CASA-4)}
   ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
-  for(let i=0;i<8;i++){ctx.fillText('abcdefgh'[i],MARGEM+(i+0.5)*CASA,800-MARGEM/2);
-    ctx.fillText(String(8-i),MARGEM/2,MARGEM+(i+0.5)*CASA)}
+  for(let i=0;i<8;i++){ctx.fillText('abcdefgh'[i],MARGEM+(VX(i)+0.5)*CASA,800-MARGEM/2);
+    ctx.fillText(String(8-i),MARGEM/2,MARGEM+(VY(i)+0.5)*CASA)}
 }
 canvas.addEventListener('pointerdown',evt=>{
   if(modo==='ia'&&turno==='b')return;
   if(modo==='online'&&turno!==minhaCor)return;
   const r=canvas.getBoundingClientRect();
-  const x=Math.floor(((evt.clientX-r.left)*800/r.width-MARGEM)/CASA);
-  const y=Math.floor(((evt.clientY-r.top)*800/r.height-MARGEM)/CASA);
+  const x=VX(Math.floor(((evt.clientX-r.left)*800/r.width-MARGEM)/CASA));
+  const y=VY(Math.floor(((evt.clientY-r.top)*800/r.height-MARGEM)/CASA));
   if(!dentro(x,y))return;
   const lance=destinos.find(l=>{const[f]=[l.caminho[l.caminho.length-1]];return f[0]===x&&f[1]===y});
   if(lance){aplicar(lance);return}
@@ -291,43 +293,56 @@ function carregarPeerJS(callback){
   document.head.appendChild(script);
 }
 function ligarConexao(conn,souAnfitriao){
-  conexao=conn;modo='online';minhaCor=souAnfitriao?'w':'b';novoJogo();
-  document.getElementById('sala').textContent=souAnfitriao?'✅ Oponente entrou! Você joga de brancas.':'✅ Conectado! Você joga de pretas.';
+  conexao=conn;
+  conn.on('open',()=>{
+    modo='online';
+    if(souAnfitriao){
+      minhaCor=Math.random()<0.5?'w':'b';
+      conn.send({tipo:'cor',suaCor:minhaCor==='w'?'b':'w'});
+      novoJogo();
+      document.getElementById('sala').textContent='✅ Oponente entrou! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';
+    }else document.getElementById('sala').textContent='Conectado! Sorteando as cores…';
+  });
   conn.on('data',dados=>{
+    if(dados.tipo==='cor'){minhaCor=dados.suaCor;novoJogo();
+      document.getElementById('sala').textContent='✅ Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
     if(dados.tipo==='lance')aplicar(dados.lance,true);
     if(dados.tipo==='novo')novoJogo();
   });
-  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
+  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da partida.'});
 }
-document.getElementById('criarSala').onclick=()=>carregarPeerJS(()=>{
+let linkConvite='';
+document.getElementById('criarSala').onclick=()=>{
   const codigo=Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
-  peer=new Peer('damas-caua-'+codigo);
-  peer.on('open',()=>{document.getElementById('sala').innerHTML=
-    '🌐 Sala criada! Código: <b>'+codigo+'</b><br><button id="convite" style="margin-top:8px">🔗 Compartilhar convite</button>';
-    document.getElementById('convite').onclick=async()=>{
-      const link=location.origin+location.pathname+'?sala='+codigo;
-      const texto='Bora jogar damas comigo? Entra direto na minha sala: '+link;
-      if(navigator.share){try{await navigator.share({title:'Damas',text:texto,url:link})}catch(e){}}
-      else{await navigator.clipboard.writeText(texto);
-        document.getElementById('sala').textContent='✅ Convite copiado! Cola onde quiser.'}
-    };
-  });
-  peer.on('connection',conn=>ligarConexao(conn,true));
-  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
-});
-function entrarNaSala(codigo){carregarPeerJS(()=>{
-  peer=new Peer();
-  peer.on('open',()=>{
-    const conn=peer.connect('damas-caua-'+codigo);
-    conn.on('open',()=>ligarConexao(conn,false));
-  });
-  peer.on('error',()=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código.'});
-})}
-document.getElementById('entrarSala').onclick=()=>{
-  const codigo=document.getElementById('codigoSala').value.trim().toUpperCase();
-  if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
-  entrarNaSala(codigo);
+  linkConvite=location.origin+location.pathname+'?sala='+codigo;
+  document.getElementById('sala').innerHTML='🔗 Convite criado! Compartilhe e depois entre pelo mesmo link — as cores são sorteadas.<br><button id="convite" style="margin-top:8px">🔗 Compartilhar convite</button> <button id="entrarConvite" style="margin-top:8px">▶️ Entrar na partida</button>';
+  document.getElementById('entrarConvite').onclick=()=>{location.href=linkConvite};
+  document.getElementById('convite').onclick=async()=>{
+    const texto='Bora jogar damas comigo? Abre o link que você entra direto na partida: '+linkConvite;
+    if(navigator.share){try{await navigator.share({title:'Damas',text:texto,url:linkConvite})}catch(e){}}
+    else{await navigator.clipboard.writeText(texto);
+      document.getElementById('sala').textContent='✅ Convite copiado! Manda pra quem vai jogar e entra pelo mesmo link.'}
+  };
 };
+function entrarNaSala(codigo){
+  codigo=(codigo||'').trim().toUpperCase();
+  if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
+  carregarPeerJS(()=>{
+    document.getElementById('sala').textContent='Entrando na partida… aguardando o outro jogador abrir o mesmo link.';
+    peer=new Peer('damas-caua-'+codigo.toLowerCase());
+    peer.on('open',()=>{
+      document.getElementById('sala').textContent='⏳ Você entrou! Aguardando o outro jogador abrir o mesmo link…';
+      peer.on('connection',conn=>ligarConexao(conn,true));
+    });
+    peer.on('error',e=>{
+      if(e.type==='unavailable-id'){
+        peer=new Peer();
+        peer.on('open',()=>ligarConexao(peer.connect('damas-caua-'+codigo.toLowerCase()),false));
+      }else document.getElementById('sala').textContent='⚠️ Erro ao entrar: '+e.type;
+    });
+  });
+}
+document.getElementById('entrarSala').onclick=()=>entrarNaSala(document.getElementById('codigoSala').value);
 novoJogo();
 (function loop(){desenhar();requestAnimationFrame(loop)})();
 const salaURL=new URLSearchParams(location.search).get('sala');

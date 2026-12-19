@@ -86,6 +86,8 @@
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
 const GLIFOS={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let animacoes=[];
+const virado=()=>modo==='online'&&minhaCor==='b';
+const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
 let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,roque,enPassant=null;
 function novoJogo(){
   tab=Array.from({length:8},()=>Array(8).fill(null));
@@ -226,10 +228,10 @@ function desenhar(){
     let cor=(x+y)%2?'#9c6642':'#ecd7b0';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
     if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#7fc24a';
-    ctx.fillStyle=cor;ctx.fillRect(MARGEM+x*CASA,MARGEM+y*CASA,CASA,CASA);
+    ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
   }
   movimentos.forEach(([x,y])=>{
-    const cx=MARGEM+(x+0.5)*CASA,cy=MARGEM+(y+0.5)*CASA;
+    const cx=MARGEM+(VX(x)+0.5)*CASA,cy=MARGEM+(VY(y)+0.5)*CASA;
     if(tab[y][x]){ctx.strokeStyle='rgba(220,40,40,.85)';ctx.lineWidth=5;
       ctx.beginPath();ctx.arc(cx,cy,CASA*0.44,0,7);ctx.stroke()}
     else{ctx.fillStyle='rgba(40,140,40,.6)';ctx.beginPath();ctx.arc(cx,cy,CASA*0.15,0,7);ctx.fill()}
@@ -240,7 +242,7 @@ function desenhar(){
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
     const p=tab[y][x];if(!p||animando.has(p))continue;
     const img=IMAGENS[p.c+p.t];
-    const cx=MARGEM+(x+0.5)*CASA,base=MARGEM+(y+1)*CASA-3;
+    const cx=MARGEM+(VX(x)+0.5)*CASA,base=MARGEM+(VY(y)+1)*CASA-3;
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(cx,base-2,CASA*0.34,CASA*0.1,0,0,7);ctx.fill();
     if(img&&img.complete&&img.naturalWidth){
       const altura=CASA*0.9,largura=altura*img.naturalWidth/img.naturalHeight;
@@ -248,15 +250,15 @@ function desenhar(){
     }else{
       ctx.font=`${CASA*0.8}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle=p.c==='w'?'#faf3e3':'#1c1c22';
-      ctx.fillText(GLIFOS[p.t],cx,MARGEM+(y+0.5)*CASA);
+      ctx.fillText(GLIFOS[p.t],cx,MARGEM+(VY(y)+0.5)*CASA);
     }
   }
   animacoes.forEach(a=>{
     const t=Math.min(1,(agora-a.inicio)/320),e=1-Math.pow(1-t,3);
     const gx=a.x1+(a.x2-a.x1)*e,gy=a.y1+(a.y2-a.y1)*e;
-    const cx=MARGEM+(gx+0.5)*CASA,base=MARGEM+(gy+1)*CASA-3-Math.sin(t*Math.PI)*10;
+    const cx=MARGEM+((virado()?7-gx:gx)+0.5)*CASA,base=MARGEM+((virado()?7-gy:gy)+1)*CASA-3-Math.sin(t*Math.PI)*10;
     const img=IMAGENS[a.peca.c+a.peca.t];
-    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(cx,MARGEM+(gy+1)*CASA-5,CASA*0.32,CASA*0.09,0,0,7);ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(cx,MARGEM+((virado()?7-gy:gy)+1)*CASA-5,CASA*0.32,CASA*0.09,0,0,7);ctx.fill();
     if(img&&img.complete&&img.naturalWidth){
       const altura=CASA*0.9*(1+Math.sin(t*Math.PI)*0.06),largura=altura*img.naturalWidth/img.naturalHeight;
       ctx.drawImage(img,cx-largura/2,base-altura,largura,altura);
@@ -265,19 +267,19 @@ function desenhar(){
   if(selecionada){
     const pulso=0.5+0.5*Math.sin(agora/220);
     ctx.strokeStyle=`rgba(255,235,150,${0.45+pulso*0.5})`;ctx.lineWidth=4;
-    ctx.strokeRect(MARGEM+selecionada[0]*CASA+2,MARGEM+selecionada[1]*CASA+2,CASA-4,CASA-4);
+    ctx.strokeRect(MARGEM+VX(selecionada[0])*CASA+2,MARGEM+VY(selecionada[1])*CASA+2,CASA-4,CASA-4);
   }
   if(document.getElementById('cfgCoords').value==='sim'){ctx.fillStyle='#f2c14e';ctx.font='bold 18px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<8;i++){
-    ctx.fillText('abcdefgh'[i],MARGEM+(i+0.5)*CASA,800-MARGEM/2);
-    ctx.fillText(String(8-i),MARGEM/2,MARGEM+(i+0.5)*CASA);
+    ctx.fillText('abcdefgh'[i],MARGEM+(VX(i)+0.5)*CASA,800-MARGEM/2);
+    ctx.fillText(String(8-i),MARGEM/2,MARGEM+(VY(i)+0.5)*CASA);
   }}
 }
 function casaDoClique(evt){
   const r=canvas.getBoundingClientRect();
   const px=(evt.clientX-r.left)*800/r.width,py=(evt.clientY-r.top)*800/r.height;
   const x=Math.floor((px-MARGEM)/CASA),y=Math.floor((py-MARGEM)/CASA);
-  return dentro(x,y)?[x,y]:null;
+  return dentro(x,y)?[VX(x),VY(y)]:null;
 }
 canvas.addEventListener('pointerdown',evt=>{
   if(modo==='pc'&&turno==='b')return;
@@ -313,48 +315,61 @@ function gerarCodigo(){const letras='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';f
 function prepararConexao(conn,souAnfitriao){
   conexao=conn;
   conn.on('open',()=>{
-    modo='online';minhaCor=souAnfitriao?'w':'b';novoJogo();
-    document.getElementById('sala').textContent=souAnfitriao?'✅ Oponente entrou! Você joga de brancas.':'✅ Conectado! Você joga de pretas.';
-    atualizarStatus();
+    modo='online';
+    if(souAnfitriao){
+      // sorteio: quem enviou o convite pode cair de pretas também
+      minhaCor=Math.random()<0.5?'w':'b';
+      conn.send({tipo:'cor',suaCor:minhaCor==='w'?'b':'w'});
+      novoJogo();atualizarStatus();
+      document.getElementById('sala').textContent='✅ Oponente entrou! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';
+    }else{
+      document.getElementById('sala').textContent='Conectado! Sorteando as cores…';
+    }
   });
   conn.on('data',dados=>{
+    if(dados.tipo==='cor'){minhaCor=dados.suaCor;novoJogo();atualizarStatus();
+      document.getElementById('sala').textContent='✅ Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
     if(dados.tipo==='movimento')tentarMover(dados.x1,dados.y1,dados.x2,dados.y2,true);
     if(dados.tipo==='novo')novoJogo();
   });
-  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da sala.'});
+  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da partida.'});
 }
 let linkConvite='';
-document.getElementById('criarSala').onclick=()=>carregarPeerJS(()=>{
+document.getElementById('criarSala').onclick=()=>{
   const codigo=gerarCodigo();
-  peer=new Peer('xadrez3d-caua-'+codigo.toLowerCase());
-  peer.on('open',()=>{
-    linkConvite=location.origin+location.pathname+'?sala='+codigo;
-    document.getElementById('compartilharSala').style.display='block';
-    document.getElementById('sala').textContent='🌐 Sala criada! Toque em "Compartilhar convite" e mande o link pra quem vai jogar com você (aguardando ele entrar…)';
-  });
-  peer.on('connection',conn=>prepararConexao(conn,true));
-  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Erro ao criar a sala: '+e.type});
-});
+  linkConvite=location.origin+location.pathname+'?sala='+codigo;
+  document.getElementById('compartilharSala').style.display='block';
+  document.getElementById('sala').innerHTML='🔗 Convite criado! Compartilhe o link e depois toque em <b>Entrar na partida</b> — vocês dois entram pelo mesmo link e as cores são sorteadas.<br><button id="entrarConvite" style="margin-top:8px">▶️ Entrar na partida</button>';
+  document.getElementById('entrarConvite').onclick=()=>{location.href=linkConvite};
+};
 document.getElementById('compartilharSala').onclick=async()=>{
   if(!linkConvite)return;
-  const texto='Bora jogar xadrez comigo? Abre o link que você entra direto na minha sala: '+linkConvite;
+  const texto='Bora jogar xadrez comigo? Abre o link que você entra direto na partida: '+linkConvite;
   try{
     if(navigator.share){await navigator.share({title:'Xadrez 2D',text:texto,url:linkConvite});}
-    else{await navigator.clipboard.writeText(texto);document.getElementById('sala').textContent='✅ Convite copiado! É só colar e mandar pra quem vai jogar.';}
-  }catch(e){/* usuário cancelou o compartilhamento */}
+    else{await navigator.clipboard.writeText(texto);document.getElementById('sala').textContent='✅ Convite copiado! Manda pra quem vai jogar e entra pelo mesmo link.';}
+  }catch(e){}
 };
 function entrarNaSala(codigo){
   codigo=(codigo||'').trim().toUpperCase();
   if(!codigo){document.getElementById('sala').textContent='Digite o código da sala primeiro.';return}
   carregarPeerJS(()=>{
-  peer=new Peer();
-  peer.on('open',()=>{document.getElementById('sala').textContent='Conectando na sala '+codigo+'…';
-    prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false)});
-  peer.on('error',e=>{document.getElementById('sala').textContent='⚠️ Não consegui entrar: confira o código e se a sala está aberta.'});
+    document.getElementById('sala').textContent='Entrando na partida… aguardando o outro jogador abrir o mesmo link.';
+    // o primeiro a abrir o link vira o anfitrião da conexão; o segundo conecta nele
+    peer=new Peer('xadrez3d-caua-'+codigo.toLowerCase());
+    peer.on('open',()=>{
+      document.getElementById('sala').textContent='⏳ Você entrou! Aguardando o outro jogador abrir o mesmo link…';
+      peer.on('connection',conn=>prepararConexao(conn,true));
+    });
+    peer.on('error',e=>{
+      if(e.type==='unavailable-id'){
+        peer=new Peer();
+        peer.on('open',()=>prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false));
+      }else document.getElementById('sala').textContent='⚠️ Erro ao entrar: '+e.type;
+    });
   });
 }
 document.getElementById('entrarSala').onclick=()=>entrarNaSala(document.getElementById('codigoSala').value);
-// Convite por link: ?sala=CODIGO entra direto na sala de quem convidou
 const salaDoLink=new URLSearchParams(location.search).get('sala');
 if(salaDoLink){
   document.getElementById('codigoSala').value=salaDoLink.toUpperCase();
