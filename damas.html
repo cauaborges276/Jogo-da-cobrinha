@@ -243,10 +243,13 @@ function aplicar(lance,remoto){
   tab[fy][fx]=p;tab[y1][x1]=null;
   lance.capturadas.forEach(([cx,cy])=>tab[cy][cx]=null);
   if(!p.dama&&(fy===0||fy===7))p.dama=true;
-  if(soprada&&!(soprada[0]===fx&&soprada[1]===fy)){
-    const pedraSoprada=tab[soprada[1]][soprada[0]];
-    tab[soprada[1]][soprada[0]]=null;
-    if(pedraSoprada)animacaoSopro={peca:pedraSoprada,x:soprada[0],y:soprada[1],inicio:performance.now()};
+  if(soprada){
+    // se a pedra movida era a que devia capturar, ela é soprada onde pousou
+    const mesmaPedra=soprada[0]===x1&&soprada[1]===y1;
+    const sx=mesmaPedra?fx:soprada[0],sy=mesmaPedra?fy:soprada[1];
+    const pedraSoprada=tab[sy][sx];
+    tab[sy][sx]=null;
+    if(pedraSoprada)animacaoSopro={peca:pedraSoprada,x:sx,y:sy,inicio:performance.now()};
     const aviso=document.getElementById('avisoSopro');
     aviso.style.display='block';
     clearTimeout(aviso._t);aviso._t=setTimeout(()=>aviso.style.display='none',2600);
