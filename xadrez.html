@@ -126,6 +126,19 @@ background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text
 <p>Toque numa peça para ver os movimentos: ponto dourado move, ponto vermelho captura.</p>
 <p><b>Regras especiais:</b> roque (rei anda 2 casas e a torre acompanha, se nenhum dos dois se moveu e o caminho está livre e seguro), en passant (capturar o peão que avançou 2 casas, só na jogada seguinte) e promoção do peão ao chegar na última fileira.</p>
 <p><b>Online:</b> crie a sala, compartilhe o convite e entre pelo mesmo link. As cores são sorteadas e quem joga de pretas vê o tabuleiro invertido. Recomeçar precisa do consentimento do oponente.</p></div>
+<div id="fimPartida" style="display:none;position:fixed;inset:0;z-index:40;background:rgba(20,14,8,.72);align-items:center;justify-content:center">
+<div style="background:#241a12;border:2px solid #f2c14e;border-radius:20px;padding:28px 24px;text-align:center;width:min(92vw,360px);box-shadow:0 24px 60px rgba(0,0,0,.8)">
+<div id="fimTitulo" style="font-size:30px;font-weight:800;margin-bottom:8px"></div>
+<p id="fimTexto" style="margin:0 0 20px;opacity:.9"></p>
+<button id="btnRevanche" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;font-size:18px;padding:14px 26px;border-radius:14px;border:none;font-weight:700;cursor:pointer">🔄 Revanche</button>
+<button id="btnFecharFim" style="display:block;margin:14px auto 0;background:none;border:none;color:#f3e2c2;opacity:.8;cursor:pointer">Ver o tabuleiro</button>
+</div></div>
+<div id="avisoXeque" style="display:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:35;background:#c0392b;color:#fff;font-weight:800;font-size:20px;padding:10px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5)">⚠️ Xeque!</div>
+<div id="promocao" style="display:none;position:fixed;inset:0;z-index:41;background:rgba(20,14,8,.72);align-items:center;justify-content:center">
+<div style="background:#241a12;border:2px solid #f2c14e;border-radius:20px;padding:24px;text-align:center;width:min(92vw,380px)">
+<div style="font-size:22px;font-weight:800;margin-bottom:16px">♟️ Promover peão para:</div>
+<div id="promocaoOpcoes" style="display:flex;gap:10px;justify-content:center"></div>
+</div></div>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
@@ -135,7 +148,7 @@ let animacoes=[];
 const virado=()=>modo==='online'&&minhaCor==='b';
 const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
 let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,roque,enPassant=null;
-function novoJogo(){
+function novoJogo(){fimMostrado=false;const f=document.getElementById('fimPartida');if(f)f.style.display='none';
   tab=Array.from({length:8},()=>Array(8).fill(null));
   const ordem=['r','n','b','q','k','b','n','r'];
   ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
@@ -210,14 +223,52 @@ function atualizarBarras(){
   document.getElementById('capTopo').innerHTML=capBrancas+(dif<0?`<span class="vantagem">+${-dif}</span>`:'');
   document.getElementById('capBase').innerHTML=capPretas+(dif>0?`<span class="vantagem">+${dif}</span>`:'');
 }
+
+let fimMostrado=false;
+function mostrarFim(titulo,texto){
+  if(fimMostrado)return;fimMostrado=true;
+  document.getElementById('fimTitulo').textContent=titulo;
+  document.getElementById('fimTexto').textContent=texto;
+  document.getElementById('fimPartida').style.display='flex';
+}
+document.getElementById('btnFecharFim').onclick=()=>document.getElementById('fimPartida').style.display='none';
+document.getElementById('btnRevanche').onclick=()=>{
+  document.getElementById('fimPartida').style.display='none';fimMostrado=false;
+  if(modo==='online'&&conexao&&conexao.open){conexao.send({tipo:'pedido-reinicio'});
+    document.getElementById('sala').textContent='🔄 Pedido de revanche enviado, aguardando o oponente...';}
+  else novoJogo();
+};
+
+let promocaoPendente=null;
+function pedirPromocao(x1,y1,x2,y2,remoto){
+  promocaoPendente={x1,y1,x2,y2,remoto};
+  const cor=tab[y1][x1].c,caixa=document.getElementById('promocaoOpcoes');caixa.innerHTML='';
+  [['q','Rainha'],['r','Torre'],['b','Bispo'],['n','Cavalo']].forEach(([t,nome])=>{
+    const b=document.createElement('button');
+    b.style.cssText='background:#f3e2c2;border:2px solid #f2c14e;border-radius:14px;padding:8px;cursor:pointer;color:#241a12;font-weight:700';
+    b.innerHTML='<img src="'+SPRITES[cor+t]+'" style="width:56px;height:56px;display:block"><span>'+nome+'</span>';
+    b.onclick=()=>{document.getElementById('promocao').style.display='none';
+      const pd=promocaoPendente;promocaoPendente=null;
+      aplicarMovimento(pd.x1,pd.y1,pd.x2,pd.y2,t);
+      if(modo==='online'&&!pd.remoto&&conexao&&conexao.open)
+        conexao.send({tipo:'movimento',x1:pd.x1,y1:pd.y1,x2:pd.x2,y2:pd.y2,promocao:t});};
+    caixa.appendChild(b);});
+  document.getElementById('promocao').style.display='flex';
+}
 function atualizarStatus(extra){
   const nome=turno==='w'?'Brancas':'Pretas';let txt;
   if(!temMovimento(turno))txt=emXeque(turno)?`🏆 Xeque-mate! ${turno==='w'?'Pretas':'Brancas'} vencem!`:'🤝 Empate (rei afogado)';
   else txt=`${nome} jogam`+(emXeque(turno)?' — xeque!':'');
   if(modo==='online'&&minhaCor)txt+=turno===minhaCor?' — sua vez!':' — vez do oponente';
   document.getElementById('status').textContent=extra||txt;atualizarBarras();
+  const xeque=temMovimento(turno)&&emXeque(turno);
+  document.getElementById('avisoXeque').style.display=xeque?'block':'none';
+  if(!temMovimento(turno)){
+    if(emXeque(turno))mostrarFim('🏆 Xeque-mate!',(turno==='w'?'Pretas':'Brancas')+' vencem a partida!');
+    else mostrarFim('🤝 Rei afogado','Empate: sem movimentos e sem xeque.');
+  }
 }
-function aplicarMovimento(x1,y1,x2,y2){
+function aplicarMovimento(x1,y1,x2,y2,promocao){
   const p=tab[y1][x1];
   animacoes=document.getElementById('cfgAnim').value==='sim'?[{peca:p,x1,y1,x2,y2,inicio:performance.now()}]:[];
   if(p.t==='k'&&Math.abs(x2-x1)===2&&tab[y1][x2===6?7:0])
@@ -240,15 +291,17 @@ function aplicarMovimento(x1,y1,x2,y2){
     if(!(tab[linha][7]&&tab[linha][7].t==='r'&&tab[linha][7].c===cor))roque[cor].torreH=false;});
   // novo alvo de en passant só quando o peão anda duas casas
   enPassant=(p.t==='p'&&Math.abs(y2-y1)===2)?[x1,(y1+y2)/2]:null;
-  if(p.t==='p'&&(y2===0||y2===7))p.t='q'; // promoção automática para rainha
+  if(p.t==='p'&&(y2===0||y2===7))p.t=promocao||'q';
   ultimoMov=[x1,y1,x2,y2];turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
   desenhar();atualizarStatus();
   if(modo==='pc'&&turno==='b'&&temMovimento('b'))setTimeout(jogadaPC,450);
 }
-function tentarMover(x1,y1,x2,y2,remoto){
+function tentarMover(x1,y1,x2,y2,remoto,promocao){
   if(!movimentosPeca(x1,y1).some(([nx,ny])=>nx===x2&&ny===y2))return false;
-  aplicarMovimento(x1,y1,x2,y2);
-  if(modo==='online'&&!remoto&&conexao&&conexao.open)conexao.send({tipo:'movimento',x1,y1,x2,y2});
+  const p=tab[y1][x1];
+  if(p.t==='p'&&(y2===0||y2===7)&&!promocao&&!(modo==='pc'&&p.c==='b')){pedirPromocao(x1,y1,x2,y2,remoto);return true}
+  aplicarMovimento(x1,y1,x2,y2,promocao);
+  if(modo==='online'&&!remoto&&conexao&&conexao.open)conexao.send({tipo:'movimento',x1,y1,x2,y2,promocao});
   return true;
 }
 // computador simples: captura a peça mais valiosa ou move aleatório
@@ -372,7 +425,7 @@ function prepararConexao(conn,souAnfitriao){
   conn.on('data',dados=>{
     if(dados.tipo==='cor'){minhaCor=dados.suaCor;novoJogo();atualizarStatus();
       document.getElementById('sala').textContent='✅ Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
-    if(dados.tipo==='movimento')tentarMover(dados.x1,dados.y1,dados.x2,dados.y2,true);
+    if(dados.tipo==='movimento')tentarMover(dados.x1,dados.y1,dados.x2,dados.y2,true,dados.promocao);
     if(dados.tipo==='novo')novoJogo();
     if(dados.tipo==='pedido-reinicio')document.getElementById('consentimento').style.display='block';
     if(dados.tipo==='reinicio-aceito'){novoJogo();document.getElementById('sala').textContent='✅ Oponente concordou! Partida recomeçada.';}
