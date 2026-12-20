@@ -139,6 +139,13 @@ background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text
 <div style="font-size:22px;font-weight:800;margin-bottom:16px">♟️ Promover peão para:</div>
 <div id="promocaoOpcoes" style="display:flex;gap:10px;justify-content:center"></div>
 </div></div>
+<div id="navHistorico" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:26;display:flex;gap:8px;background:rgba(36,26,18,.92);border:1px solid #f2c14e;border-radius:999px;padding:6px 10px;box-shadow:0 10px 30px rgba(0,0,0,.5)">
+<button id="histInicio" title="Início" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏮️</button>
+<button id="histAnterior" title="Movimento anterior" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">◀️</button>
+<span id="histPosicao" style="color:#f2c14e;font-weight:700;align-self:center;min-width:52px;text-align:center">0/0</span>
+<button id="histProximo" title="Próximo movimento" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">▶️</button>
+<button id="histFim" title="Posição atual" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏭️</button>
+</div>
 <button id="menuBtn" aria-label="Abrir menu">☰</button>
 <script>
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
@@ -148,7 +155,7 @@ let animacoes=[];
 const virado=()=>modo==='online'&&minhaCor==='b';
 const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
 let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,roque,enPassant=null;
-function novoJogo(){fimMostrado=false;const f=document.getElementById('fimPartida');if(f)f.style.display='none';
+function novoJogo(){historico=[];indiceHist=0;fimMostrado=false;const f=document.getElementById('fimPartida');if(f)f.style.display='none';
   tab=Array.from({length:8},()=>Array(8).fill(null));
   const ordem=['r','n','b','q','k','b','n','r'];
   ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
@@ -255,6 +262,36 @@ function pedirPromocao(x1,y1,x2,y2,remoto){
     caixa.appendChild(b);});
   document.getElementById('promocao').style.display='flex';
 }
+
+let historico=[],indiceHist=0;
+function registrarHistorico(){
+  historico=historico.slice(0,indiceHist+1);
+  historico.push(JSON.stringify({tab,turno,ultimoMov}));
+  indiceHist=historico.length-1;atualizarNavHistorico();
+}
+function atualizarNavHistorico(){
+  const e=document.getElementById('histPosicao');if(!e)return;
+  e.textContent=indiceHist+'/'+(historico.length-1);
+  const vendoPassado=indiceHist<historico.length-1;
+  document.getElementById('histAnterior').style.opacity=indiceHist>0?1:.3;
+  document.getElementById('histProximo').style.opacity=vendoPassado?1:.3;
+}
+function irHistorico(i){
+  if(!historico.length)return;
+  indiceHist=Math.max(0,Math.min(historico.length-1,i));
+  const estado=JSON.parse(historico[indiceHist]);
+  tab=estado.tab;turno=estado.turno;ultimoMov=estado.ultimoMov;
+  selecionada=null;movimentos=[];desenhar();atualizarNavHistorico();
+  document.getElementById('status').textContent=indiceHist<historico.length-1?
+    '👀 Vendo movimento '+indiceHist+' de '+(historico.length-1)+' — volte ao fim pra jogar':
+    (turno==='w'?'Brancas jogam':'Pretas jogam');
+}
+const vendoPassado=()=>indiceHist<historico.length-1;
+document.getElementById('histInicio').onclick=()=>irHistorico(0);
+document.getElementById('histAnterior').onclick=()=>irHistorico(indiceHist-1);
+document.getElementById('histProximo').onclick=()=>irHistorico(indiceHist+1);
+document.getElementById('histFim').onclick=()=>irHistorico(historico.length-1);
+
 function atualizarStatus(extra){
   const nome=turno==='w'?'Brancas':'Pretas';let txt;
   if(!temMovimento(turno))txt=emXeque(turno)?`🏆 Xeque-mate! ${turno==='w'?'Pretas':'Brancas'} vencem!`:'🤝 Empate (rei afogado)';
@@ -293,7 +330,7 @@ function aplicarMovimento(x1,y1,x2,y2,promocao){
   enPassant=(p.t==='p'&&Math.abs(y2-y1)===2)?[x1,(y1+y2)/2]:null;
   if(p.t==='p'&&(y2===0||y2===7))p.t=promocao||'q';
   ultimoMov=[x1,y1,x2,y2];turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
-  desenhar();atualizarStatus();
+  desenhar();atualizarStatus();registrarHistorico();
   if(modo==='pc'&&turno==='b'&&temMovimento('b'))setTimeout(jogadaPC,450);
 }
 function tentarMover(x1,y1,x2,y2,remoto,promocao){
@@ -380,7 +417,7 @@ function casaDoClique(evt){
   const x=Math.floor((px-MARGEM)/CASA),y=Math.floor((py-MARGEM)/CASA);
   return dentro(x,y)?[VX(x),VY(y)]:null;
 }
-canvas.addEventListener('pointerdown',evt=>{
+canvas.addEventListener('pointerdown',evt=>{if(vendoPassado())return;
   if(modo==='pc'&&turno==='b')return;
   if(modo==='online'&&turno!==minhaCor)return;
   const casa=casaDoClique(evt);if(!casa)return;
@@ -416,7 +453,7 @@ function prepararConexao(conn,souAnfitriao){
       // sorteio: quem enviou o convite pode cair de pretas também
       minhaCor=Math.random()<0.5?'w':'b';
       conn.send({tipo:'cor',suaCor:minhaCor==='w'?'b':'w'});
-      novoJogo();atualizarStatus();
+      novoJogo();atualizarStatus();registrarHistorico();
       document.getElementById('sala').textContent='✅ Oponente entrou! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';
     }else{
       document.getElementById('sala').textContent='Conectado! Sorteando as cores…';
