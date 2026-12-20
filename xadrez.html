@@ -161,7 +161,7 @@ function novoJogo(){historico=[];indiceHist=0;fimMostrado=false;const f=document
   ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
   turno='w';selecionada=null;movimentos=[];ultimoMov=null;enPassant=null;
   roque={w:{rei:true,torreA:true,torreH:true},b:{rei:true,torreA:true,torreH:true}};
-  desenhar();atualizarStatus();
+  desenhar();atualizarStatus();registrarHistorico();
 }
 const dentro=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
 function movimentosPeca(x,y,ignorarXeque){
