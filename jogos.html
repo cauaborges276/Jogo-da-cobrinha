@@ -3,34 +3,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Xadrez &amp; Damas</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
-body{min-height:100dvh;background:radial-gradient(1200px 800px at 50% -10%,#3a2a1a 0%,#241a12 55%,#171008 100%);color:#1c1a17;
-display:flex;flex-direction:column;align-items:center;padding:28px 18px;gap:22px}
-h1{font-size:40px}h1 span{color:#e8a91c}
-.sub{color:#6b6353;text-align:center}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif}
+body{min-height:100dvh;background:radial-gradient(1000px 700px at 50% -10%,#2e4a34 0%,#1c2b20 55%,#101a12 100%);
+color:#eaeed2;display:flex;flex-direction:column;align-items:center;padding:36px 18px;gap:24px}
+h1{font-size:42px;font-weight:800}h1 span{color:#95bb4a}
+.sub{color:#b9c4a8;text-align:center;max-width:520px;line-height:1.5}
 .cards{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;width:100%;max-width:760px}
-.card{flex:1 1 200px;background:rgba(22,20,18,.97);color:#f5efe2;border-radius:22px;padding:26px 20px;
-text-decoration:none;text-align:center;box-shadow:0 24px 50px rgba(60,45,20,.35);transition:transform .25s ease}
+.card{flex:1 1 220px;background:#262421;color:#eaeed2;border:1px solid #3d3a37;border-radius:18px;
+padding:28px 22px;text-decoration:none;text-align:center;box-shadow:0 24px 50px rgba(0,0,0,.55);transition:transform .2s ease}
 .card:active{transform:scale(.97)}
-.card .icone{font-size:56px;display:block;margin-bottom:10px}
-.card h2{font-size:24px;margin-bottom:6px}
-.card p{color:#b9b2a2;font-size:14px}
-.card .jogar{display:inline-block;margin-top:16px;background:linear-gradient(180deg,#ffc94d,#f2b63c);
-color:#1c1a17;font-weight:bold;padding:12px 30px;border-radius:999px}
-#compartilhar{background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;border:0;font-weight:bold;
-font-size:16px;padding:15px 34px;border-radius:999px;box-shadow:0 14px 34px rgba(242,182,60,.55);cursor:pointer}
-#msg{color:#6b6353;min-height:20px}
+.mini{width:96px;height:96px;margin:0 auto 16px;border-radius:8px;overflow:hidden;
+background:repeating-conic-gradient(#739552 0% 25%,#eaeed2 0% 50%) 0 0/48px 48px;box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.card h2{font-size:26px;margin-bottom:8px}
+.card p{color:#a8b394;font-size:14px;line-height:1.5}
+.jogar{display:inline-block;margin-top:18px;background:linear-gradient(180deg,#95bb4a,#739552);color:#fff;
+font-weight:800;padding:14px 36px;border-radius:10px;box-shadow:0 4px 0 #537133}
+#compartilhar{background:#3d3a37;color:#eaeed2;border:0;font-weight:700;font-size:16px;
+padding:15px 34px;border-radius:10px;box-shadow:0 4px 0 #262421;cursor:pointer}
+#msg{color:#b9c4a8;min-height:20px}
 </style></head><body>
 <h1>Xadrez <span>&amp;</span> Damas</h1>
 <p class="sub">Jogue sozinho, contra o computador ou online com um amigo pelo link de convite.</p>
 <div class="cards">
-<a class="card" href="xadrez.html?v=24"><span class="icone">♞</span><h2>Xadrez</h2>
-<p>Peças personalizadas, roque, en passant e multiplayer com sorteio de cores.</p><span class="jogar">▶ Jogar</span></a>
-<a class="card" href="damas.html?v=24"><span class="icone">⛀</span><h2>Damas</h2>
-<p>Regras oficiais brasileiras ou de boteco, com sopro e captura parcial.</p><span class="jogar">▶ Jogar</span></a>
-
+<a class="card" href="xadrez.html?v=28"><div class="mini"></div><h2>Xadrez</h2>
+<p>Roque, en passant, promoção, histórico de lances e multiplayer com sorteio de cores.</p>
+<span class="jogar">Jogar</span></a>
+<a class="card" href="damas.html?v=28"><div class="mini"></div><h2>Damas</h2>
+<p>Regras oficiais brasileiras ou de boteco, com sopro, captura parcial e histórico.</p>
+<span class="jogar">Jogar</span></a>
 </div>
-<button id="compartilhar">🔗 Compartilhar meus jogos</button>
+<button id="compartilhar">Compartilhar meus jogos</button>
 <div id="msg"></div>
 <script>
 document.getElementById('compartilhar').onclick=async()=>{
@@ -39,9 +41,7 @@ document.getElementById('compartilhar').onclick=async()=>{
   try{
     if(navigator.share)await navigator.share({title:'Xadrez & Damas',text:texto,url:link});
     else{await navigator.clipboard.writeText(texto);
-      document.getElementById('msg').textContent='✅ Link copiado! Cola onde quiser.'}
+      document.getElementById('msg').textContent='Link copiado! Cola onde quiser.'}
   }catch(e){}
 };
 </script></body></html>
-
-<!-- sem cobrinha -->
