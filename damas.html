@@ -115,6 +115,12 @@
   .btnSecundario:active{transform:translateY(3px);box-shadow:0 1px 0 #262421}
   aside button{background:#3d3a37;color:#eaeed2;border-radius:10px;box-shadow:0 3px 0 #262421}
   aside button.ativo{background:linear-gradient(180deg,#95bb4a,#739552);color:#fff;box-shadow:0 3px 0 #537133}
+
+  /* layout sem sobreposicao */
+  #ferramentas{bottom:118px!important;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  #navHistorico{bottom:64px!important}
+  #menuBtn{bottom:118px!important}
+  @media(max-width:640px){#ferramentas button{padding:10px 12px;font-size:13px}}
 </style></head><body>
 <main><div id="palco">
 <div class="barra"><span class="jogador"> Pretas</span><span class="capturadas" id="capTopo"></span></div>
