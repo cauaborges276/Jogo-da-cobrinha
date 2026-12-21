@@ -101,6 +101,12 @@
   #status{font-weight:700;letter-spacing:.2px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
   input{border-radius:12px;background:#171008;color:#f3e2c2}
   select{border-radius:12px;background:#171008;color:#f3e2c2;border:1px solid rgba(242,193,78,.35);padding:10px}
+
+  /* visual Chess.com v2 */
+  body{background:radial-gradient(1000px 700px at 50% -10%,#2e4a34 0%,#1c2b20 55%,#101a12 100%)!important}
+  canvas{box-shadow:0 0 0 6px #739552,0 24px 60px rgba(0,0,0,.8)!important;border-radius:8px}
+  .barra{background:rgba(16,26,18,.9)!important;border-color:rgba(115,149,82,.6)!important}
+  #jogos{background:rgba(16,26,18,.95)!important;border-color:rgba(115,149,82,.6)!important}
 </style>
 </head>
 <body>
@@ -375,7 +381,7 @@ function desenhar(){
   const fundo=ctx.createLinearGradient(0,0,800,800);fundo.addColorStop(0,'#8a5a33');fundo.addColorStop(1,'#5f3c1e');
   ctx.fillStyle=fundo;ctx.fillRect(0,0,800,800);
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-    let cor=(x+y)%2?'#a9743f':'#f0d9b5';
+    let cor=(x+y)%2?'#739552':'#eaeed2';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
     if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#f6c453';
     ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
