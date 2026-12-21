@@ -443,7 +443,52 @@ function minimax(prof,alfa,beta,vez){
   if(!tem)return emXeque(vez)?(vez==='b'?-99999-prof:99999+prof):0;
   return melhor;
 }
+// Motor Stockfish (nivel maximo) com reserva minimax
+let motor=null,motorPronto=false,aguardandoMotor=false;
+try{
+  motor=new Worker('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');
+  motor.onmessage=e=>{
+    const linha=String(e.data);
+    if(linha.includes('uciok')){motorPronto=true;motor.postMessage('setoption name Skill Level value 20');}
+    if(linha.startsWith('bestmove')&&aguardandoMotor){
+      aguardandoMotor=false;
+      const mv=linha.split(' ')[1];
+      if(mv&&mv.length>=4){
+        const x1='abcdefgh'.indexOf(mv[0]),y1=8-+mv[1],x2='abcdefgh'.indexOf(mv[2]),y2=8-+mv[3];
+        aplicarMovimento(x1,y1,x2,y2,mv[4]);
+      }
+    }
+  };
+  motor.postMessage('uci');
+}catch(e){motor=null}
+function fenAtual(){
+  const letras={k:'k',q:'q',r:'r',b:'b',n:'n',p:'p'};
+  let fen='';
+  for(let y=0;y<8;y++){let vazias=0;
+    for(let x=0;x<8;x++){const p=tab[y][x];
+      if(!p){vazias++;continue}
+      if(vazias){fen+=vazias;vazias=0}
+      fen+=p.c==='w'?letras[p.t].toUpperCase():letras[p.t];}
+    if(vazias)fen+=vazias;
+    if(y<7)fen+='/';}
+  fen+=' '+(turno==='w'?'w':'b')+' ';
+  let roq='';
+  if(roque.w.rei&&roque.w.torreH)roq+='K';
+  if(roque.w.rei&&roque.w.torreA)roq+='Q';
+  if(roque.b.rei&&roque.b.torreH)roq+='k';
+  if(roque.b.rei&&roque.b.torreA)roq+='q';
+  fen+=(roq||'-')+' '+(enPassant?'abcdefgh'[enPassant[0]]+(8-enPassant[1]):'-')+' 0 1';
+  return fen;
+}
 function jogadaPC(){
+  if(motor&&motorPronto){
+    aguardandoMotor=true;
+    motor.postMessage('position fen '+fenAtual());
+    motor.postMessage('go depth 18');
+    setTimeout(()=>{if(aguardandoMotor){aguardandoMotor=false;jogadaMinimax();}},8000);
+  }else jogadaMinimax();
+}
+function jogadaMinimax(){
   let melhor=null,melhorNota=-1e9;
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){const p=tab[y][x];
     if(!p||p.c!=='b')continue;
