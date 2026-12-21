@@ -107,41 +107,52 @@
   canvas{box-shadow:0 0 0 6px #739552,0 24px 60px rgba(0,0,0,.8)!important;border-radius:8px}
   .barra{background:rgba(16,26,18,.9)!important;border-color:rgba(115,149,82,.6)!important}
   #jogos{background:rgba(16,26,18,.95)!important;border-color:rgba(115,149,82,.6)!important}
+
+  /* botoes estilo Chess.com */
+  .btnPrimario{background:linear-gradient(180deg,#95bb4a,#739552)!important;color:#fff!important;
+    border:none;border-radius:10px;padding:12px 20px;font-weight:800;font-size:15px;cursor:pointer;
+    box-shadow:0 4px 0 #537133,0 8px 18px rgba(0,0,0,.4)}
+  .btnPrimario:active{transform:translateY(3px);box-shadow:0 1px 0 #537133}
+  .btnSecundario{background:#3d3a37!important;color:#eaeed2!important;border:none;border-radius:10px;
+    padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 0 #262421,0 8px 18px rgba(0,0,0,.4)}
+  .btnSecundario:active{transform:translateY(3px);box-shadow:0 1px 0 #262421}
+  aside button{background:#3d3a37;color:#eaeed2;border-radius:10px;box-shadow:0 3px 0 #262421}
+  aside button.ativo{background:linear-gradient(180deg,#95bb4a,#739552);color:#fff;box-shadow:0 3px 0 #537133}
 </style>
 </head>
 <body>
 <main>
 <div id="palco">
-<div class="barra" id="barraTopo"><span class="jogador">⚫ Pretas</span><span class="capturadas" id="capTopo"></span></div>
+<div class="barra" id="barraTopo"><span class="jogador"> Pretas</span><span class="capturadas" id="capTopo"></span></div>
 <canvas id="tabuleiro" width="800" height="800"></canvas>
-<div class="barra" id="barraBase"><span class="jogador">⚪ Brancas</span><span class="capturadas" id="capBase"></span></div>
+<div class="barra" id="barraBase"><span class="jogador"> Brancas</span><span class="capturadas" id="capBase"></span></div>
 </div>
 <aside>
-<h1>♞ Xadrez</h1>
+<h1> Xadrez</h1>
 <div id="status">Brancas jogam</div>
-<button id="modoLocal" class="ativo">👥 2 jogadores</button>
-<button id="modoIA">🤖 Contra o computador</button>
-<button id="novo">🔄 Novo jogo</button>
-<button id="telaCheia">⛶ Tela cheia</button>
+<button id="modoLocal" class="ativo"> 2 jogadores</button>
+<button id="modoIA"> Contra o computador</button>
+<button id="novo"> Novo jogo</button>
+<button id="telaCheia"> Tela cheia</button>
 <hr style="width:100%;border-color:#4a3826">
-<button id="criarSala">🌐 Criar sala online</button>
-<button id="compartilharSala" style="display:none">🔗 Compartilhar convite</button>
+<button id="criarSala"> Criar sala online</button>
+<button id="compartilharSala" style="display:none"> Compartilhar convite</button>
 <input id="codigoSala" placeholder="CÓDIGO DA SALA" maxlength="6">
 <button id="entrarSala">Entrar na sala</button>
 <div id="sala"></div>
 <p class="ajuda">Toque numa peça para ver os movimentos e toque na casa de destino. No online, crie a sala e compartilhe o convite: quem abrir o link entra direto na partida.</p>
 </aside>
 </main>
-<nav id="jogos"><span class="atual">♞ Xadrez</span><a href="damas.html">⛀ Damas</a></nav>
-<button id="configBtn" aria-label="Configurações">⚙️</button>
-<div id="config"><h2>⚙️ Configurações</h2><label>Coordenadas do tabuleiro<select id="cfgCoords"><option value="sim">Mostrar</option><option value="nao">Esconder</option></select></label><label>Animações de movimento<select id="cfgAnim"><option value="sim">Ligadas</option><option value="nao">Desligadas</option></select></label></div>
+<nav id="jogos"><span class="atual"> Xadrez</span><a href="damas.html"> Damas</a></nav>
+<button id="configBtn" aria-label="Configurações"></button>
+<div id="config"><h2> Configurações</h2><label>Coordenadas do tabuleiro<select id="cfgCoords"><option value="sim">Mostrar</option><option value="nao">Esconder</option></select></label><label>Animações de movimento<select id="cfgAnim"><option value="sim">Ligadas</option><option value="nao">Desligadas</option></select></label></div>
 <div id="consentimento" style="display:none;position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:30;
 background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.7);width:min(92vw,340px)">
-<p style="margin:0 0 12px">🔄 O oponente quer recomeçar a partida. Você concorda?</p>
-<button id="aceitarReinicio" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;margin-right:8px">✅ Concordar</button>
-<button id="recusarReinicio" style="background:#c0392b">❌ Recusar</button></div>
+<p style="margin:0 0 12px"> O oponente quer recomeçar a partida. Você concorda?</p>
+<button id="aceitarReinicio" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;margin-right:8px"> Concordar</button>
+<button id="recusarReinicio" style="background:#c0392b"> Recusar</button></div>
 <button id="infoBtn" title="Regras do jogo">i</button>
-<div id="info"><h2>ℹ️ Como jogar</h2>
+<div id="info"><h2>ℹ Como jogar</h2>
 <p><b>Objetivo:</b> dar xeque-mate no rei adversário.</p>
 <p>Toque numa peça para ver os movimentos: ponto dourado move, ponto vermelho captura.</p>
 <p><b>Regras especiais:</b> roque (rei anda 2 casas e a torre acompanha, se nenhum dos dois se moveu e o caminho está livre e seguro), en passant (capturar o peão que avançou 2 casas, só na jogada seguinte) e promoção do peão ao chegar na última fileira.</p>
@@ -150,32 +161,44 @@ background:#241a12;border:1px solid #f2c14e;border-radius:16px;padding:16px;text
 <div style="background:#241a12;border:2px solid #f2c14e;border-radius:20px;padding:28px 24px;text-align:center;width:min(92vw,360px);box-shadow:0 24px 60px rgba(0,0,0,.8)">
 <div id="fimTitulo" style="font-size:30px;font-weight:800;margin-bottom:8px"></div>
 <p id="fimTexto" style="margin:0 0 20px;opacity:.9"></p>
-<button id="btnRevanche" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;font-size:18px;padding:14px 26px;border-radius:14px;border:none;font-weight:700;cursor:pointer">🔄 Revanche</button>
+<button id="btnRevanche" style="background:linear-gradient(180deg,#ffc94d,#f2b63c);color:#1c1a17;font-size:18px;padding:14px 26px;border-radius:14px;border:none;font-weight:700;cursor:pointer"> Revanche</button>
 <button id="btnFecharFim" style="display:block;margin:14px auto 0;background:none;border:none;color:#f3e2c2;opacity:.8;cursor:pointer">Ver o tabuleiro</button>
 </div></div>
-<div id="avisoXeque" style="display:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:35;background:#c0392b;color:#fff;font-weight:800;font-size:20px;padding:10px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5)">⚠️ Xeque!</div>
+<div id="avisoXeque" style="display:none;position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:35;background:#c0392b;color:#fff;font-weight:800;font-size:20px;padding:10px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.5)"> Xeque!</div>
 <div id="promocao" style="display:none;position:fixed;inset:0;z-index:41;background:rgba(20,14,8,.72);align-items:center;justify-content:center">
 <div style="background:#241a12;border:2px solid #f2c14e;border-radius:20px;padding:24px;text-align:center;width:min(92vw,380px)">
-<div style="font-size:22px;font-weight:800;margin-bottom:16px">♟️ Promover peão para:</div>
+<div style="font-size:22px;font-weight:800;margin-bottom:16px"> Promover peão para:</div>
 <div id="promocaoOpcoes" style="display:flex;gap:10px;justify-content:center"></div>
 </div></div>
 <div id="navHistorico" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:26;display:flex;gap:8px;background:rgba(36,26,18,.92);border:1px solid #f2c14e;border-radius:999px;padding:6px 10px;box-shadow:0 10px 30px rgba(0,0,0,.5)">
-<button id="histInicio" title="Início" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏮️</button>
-<button id="histAnterior" title="Movimento anterior" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">◀️</button>
+<button id="histInicio" title="Início" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏮</button>
+<button id="histAnterior" title="Movimento anterior" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">◀</button>
 <span id="histPosicao" style="color:#f2c14e;font-weight:700;align-self:center;min-width:52px;text-align:center">0/0</span>
-<button id="histProximo" title="Próximo movimento" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">▶️</button>
-<button id="histFim" title="Posição atual" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏭️</button>
+<button id="histProximo" title="Próximo movimento" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">▶</button>
+<button id="histFim" title="Posição atual" style="background:none;border:none;color:#f3e2c2;font-size:20px;cursor:pointer;padding:4px 8px">⏭</button>
 </div>
-<button id="menuBtn" aria-label="Abrir menu">☰</button>
+<div id="ferramentas" style="position:fixed;left:50%;bottom:64px;transform:translateX(-50%);z-index:26;display:flex;gap:8px">
+<button id="btnNovo" class="btnPrimario">Novo jogo</button>
+<button id="btnDesistir" class="btnSecundario">Desistir</button>
+<button id="btnVirar" class="btnSecundario">Virar</button>
+<button id="btnLances" class="btnSecundario">Lances</button>
+</div>
+<div id="painelLances" style="display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:39;background:#262421;border:1px solid #4a4743;border-radius:16px;padding:20px;width:min(92vw,360px);max-height:70vh;overflow:auto;color:#eaeed2">
+<h3 style="margin:0 0 12px">Lances da partida</h3>
+<ol id="listaLances" style="margin:0 0 16px;padding-left:22px;line-height:1.7"></ol>
+<button id="btnCopiarLances" class="btnPrimario">Copiar</button>
+<button id="btnFecharLances" class="btnSecundario">Fechar</button>
+</div>
+<button id="menuBtn" aria-label="Abrir menu"></button>
 <script>
 // ===== Xadrez 3D (perspectiva) + multiplayer por código de sala (PeerJS) =====
 const canvas=document.getElementById('tabuleiro'),ctx=canvas.getContext('2d');
-const GLIFOS={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const GLIFOS={k:'',q:'',r:'',b:'',n:'',p:''};
 let animacoes=[];
-const virado=()=>modo==='online'&&minhaCor==='b';
+const virado=()=>viradoManual||(modo==='online'&&minhaCor==='b');
 const VX=x=>virado()?7-x:x,VY=y=>virado()?7-y:y;
 let tab,turno,selecionada=null,movimentos=[],modo='local',minhaCor=null,peer=null,conexao=null,ultimoMov=null,roque,enPassant=null;
-function novoJogo(){historico=[];indiceHist=0;fimMostrado=false;const f=document.getElementById('fimPartida');if(f)f.style.display='none';
+function novoJogo(){historico=[];indiceHist=0;lancesTexto=[];fimMostrado=false;const f=document.getElementById('fimPartida');if(f)f.style.display='none';
   tab=Array.from({length:8},()=>Array(8).fill(null));
   const ordem=['r','n','b','q','k','b','n','r'];
   ordem.forEach((t,x)=>{tab[0][x]={t,c:'b'};tab[7][x]={t,c:'w'};tab[1][x]={t:'p',c:'b'};tab[6][x]={t:'p',c:'w'}});
@@ -262,7 +285,7 @@ document.getElementById('btnFecharFim').onclick=()=>document.getElementById('fim
 document.getElementById('btnRevanche').onclick=()=>{
   document.getElementById('fimPartida').style.display='none';fimMostrado=false;
   if(modo==='online'&&conexao&&conexao.open){conexao.send({tipo:'pedido-reinicio'});
-    document.getElementById('sala').textContent='🔄 Pedido de revanche enviado, aguardando o oponente...';}
+    document.getElementById('sala').textContent=' Pedido de revanche enviado, aguardando o oponente...';}
   else novoJogo();
 };
 
@@ -303,7 +326,7 @@ function irHistorico(i){
   tab=estado.tab;turno=estado.turno;ultimoMov=estado.ultimoMov;
   selecionada=null;movimentos=[];desenhar();atualizarNavHistorico();
   document.getElementById('status').textContent=indiceHist<historico.length-1?
-    '👀 Vendo movimento '+indiceHist+' de '+(historico.length-1)+' — volte ao fim pra jogar':
+    ' Vendo movimento '+indiceHist+' de '+(historico.length-1)+' — volte ao fim pra jogar':
     (turno==='w'?'Brancas jogam':'Pretas jogam');
 }
 const vendoPassado=()=>indiceHist<historico.length-1;
@@ -312,17 +335,38 @@ document.getElementById('histAnterior').onclick=()=>irHistorico(indiceHist-1);
 document.getElementById('histProximo').onclick=()=>irHistorico(indiceHist+1);
 document.getElementById('histFim').onclick=()=>irHistorico(historico.length-1);
 
+let lancesTexto=[],viradoManual=false;
+function registrarLance(txt){lancesTexto.push(txt)}
+document.getElementById('btnNovo').onclick=()=>document.getElementById('btnRevanche').click();
+document.getElementById('btnVirar').onclick=()=>{viradoManual=!viradoManual;desenhar()};
+document.getElementById('btnDesistir').onclick=()=>{
+  const perdedor=turno==='w'?'Brancas':'Pretas',vencedor=turno==='w'?'Pretas':'Brancas';
+  mostrarFim('Desistência',perdedor+' desistiram. '+vencedor+' vencem a partida!');
+};
+document.getElementById('btnLances').onclick=()=>{
+  const ol=document.getElementById('listaLances');ol.innerHTML='';
+  for(let i=0;i<lancesTexto.length;i+=2){
+    const li=document.createElement('li');
+    li.textContent=lancesTexto[i]+(lancesTexto[i+1]?'  '+lancesTexto[i+1]:'');
+    ol.appendChild(li);}
+  if(!lancesTexto.length)ol.innerHTML='<li>Nenhum lance ainda</li>';
+  document.getElementById('painelLances').style.display='block';};
+document.getElementById('btnFecharLances').onclick=()=>document.getElementById('painelLances').style.display='none';
+document.getElementById('btnCopiarLances').onclick=()=>{
+  let txt='';for(let i=0;i<lancesTexto.length;i+=2)txt+=(i/2+1)+'. '+lancesTexto[i]+(lancesTexto[i+1]?' '+lancesTexto[i+1]:'')+' ';
+  navigator.clipboard&&navigator.clipboard.writeText(txt.trim());};
+
 function atualizarStatus(extra){
   const nome=turno==='w'?'Brancas':'Pretas';let txt;
-  if(!temMovimento(turno))txt=emXeque(turno)?`🏆 Xeque-mate! ${turno==='w'?'Pretas':'Brancas'} vencem!`:'🤝 Empate (rei afogado)';
+  if(!temMovimento(turno))txt=emXeque(turno)?` Xeque-mate! ${turno==='w'?'Pretas':'Brancas'} vencem!`:' Empate (rei afogado)';
   else txt=`${nome} jogam`+(emXeque(turno)?' — xeque!':'');
   if(modo==='online'&&minhaCor)txt+=turno===minhaCor?' — sua vez!':' — vez do oponente';
   document.getElementById('status').textContent=extra||txt;atualizarBarras();
   const xeque=temMovimento(turno)&&emXeque(turno);
   document.getElementById('avisoXeque').style.display=xeque?'block':'none';
   if(!temMovimento(turno)){
-    if(emXeque(turno))mostrarFim('🏆 Xeque-mate!',(turno==='w'?'Pretas':'Brancas')+' vencem a partida!');
-    else mostrarFim('🤝 Rei afogado','Empate: sem movimentos e sem xeque.');
+    if(emXeque(turno))mostrarFim(' Xeque-mate!',(turno==='w'?'Pretas':'Brancas')+' vencem a partida!');
+    else mostrarFim(' Rei afogado','Empate: sem movimentos e sem xeque.');
   }
 }
 function aplicarMovimento(x1,y1,x2,y2,promocao){
@@ -349,7 +393,7 @@ function aplicarMovimento(x1,y1,x2,y2,promocao){
   // novo alvo de en passant só quando o peão anda duas casas
   enPassant=(p.t==='p'&&Math.abs(y2-y1)===2)?[x1,(y1+y2)/2]:null;
   if(p.t==='p'&&(y2===0||y2===7))p.t=promocao||'q';
-  ultimoMov=[x1,y1,x2,y2];turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
+  ultimoMov=[x1,y1,x2,y2];registrarLance('abcdefgh'[x1]+(8-y1)+'-'+'abcdefgh'[x2]+(8-y2));turno=turno==='w'?'b':'w';selecionada=null;movimentos=[];
   desenhar();atualizarStatus();registrarHistorico();
   if(modo==='pc'&&turno==='b'&&temMovimento('b'))setTimeout(jogadaPC,450);
 }
@@ -461,7 +505,7 @@ function carregarPeerJS(callback){
   const script=document.createElement('script');
   script.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   script.onload=callback;
-  script.onerror=()=>{document.getElementById('sala').textContent='⚠️ Não consegui carregar o multiplayer. Confira a internet e tente de novo.'};
+  script.onerror=()=>{document.getElementById('sala').textContent=' Não consegui carregar o multiplayer. Confira a internet e tente de novo.'};
   document.head.appendChild(script);
 }
 function gerarCodigo(){const letras='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<6;i++)c+=letras[Math.floor(Math.random()*letras.length)];return c}
@@ -474,28 +518,28 @@ function prepararConexao(conn,souAnfitriao){
       minhaCor=Math.random()<0.5?'w':'b';
       conn.send({tipo:'cor',suaCor:minhaCor==='w'?'b':'w'});
       novoJogo();atualizarStatus();registrarHistorico();
-      document.getElementById('sala').textContent='✅ Oponente entrou! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';
+      document.getElementById('sala').textContent=' Oponente entrou! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';
     }else{
       document.getElementById('sala').textContent='Conectado! Sorteando as cores…';
     }
   });
   conn.on('data',dados=>{
     if(dados.tipo==='cor'){minhaCor=dados.suaCor;novoJogo();atualizarStatus();
-      document.getElementById('sala').textContent='✅ Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
+      document.getElementById('sala').textContent=' Partida pronta! Você joga de '+(minhaCor==='w'?'brancas':'pretas')+' (sorteio).';}
     if(dados.tipo==='movimento')tentarMover(dados.x1,dados.y1,dados.x2,dados.y2,true,dados.promocao);
     if(dados.tipo==='novo')novoJogo();
     if(dados.tipo==='pedido-reinicio')document.getElementById('consentimento').style.display='block';
-    if(dados.tipo==='reinicio-aceito'){novoJogo();document.getElementById('sala').textContent='✅ Oponente concordou! Partida recomeçada.';}
-    if(dados.tipo==='reinicio-recusado')document.getElementById('sala').textContent='❌ O oponente recusou recomeçar. A partida continua.';
+    if(dados.tipo==='reinicio-aceito'){novoJogo();document.getElementById('sala').textContent=' Oponente concordou! Partida recomeçada.';}
+    if(dados.tipo==='reinicio-recusado')document.getElementById('sala').textContent=' O oponente recusou recomeçar. A partida continua.';
   });
-  conn.on('close',()=>{document.getElementById('sala').textContent='⚠️ O oponente saiu da partida.'});
+  conn.on('close',()=>{document.getElementById('sala').textContent=' O oponente saiu da partida.'});
 }
 let linkConvite='';
 document.getElementById('criarSala').onclick=()=>{
   const codigo=gerarCodigo();
   linkConvite=location.origin+location.pathname+'?sala='+codigo;
   document.getElementById('compartilharSala').style.display='block';
-  document.getElementById('sala').innerHTML='🔗 Convite criado! Compartilhe o link e depois toque em <b>Entrar na partida</b> — vocês dois entram pelo mesmo link e as cores são sorteadas.<br><button id="entrarConvite" style="margin-top:8px">▶️ Entrar na partida</button>';
+  document.getElementById('sala').innerHTML=' Convite criado! Compartilhe o link e depois toque em <b>Entrar na partida</b> — vocês dois entram pelo mesmo link e as cores são sorteadas.<br><button id="entrarConvite" style="margin-top:8px">▶ Entrar na partida</button>';
   document.getElementById('entrarConvite').onclick=()=>{location.href=linkConvite};
 };
 document.getElementById('compartilharSala').onclick=async()=>{
@@ -503,7 +547,7 @@ document.getElementById('compartilharSala').onclick=async()=>{
   const texto='Bora jogar xadrez comigo? Abre o link que você entra direto na partida: '+linkConvite;
   try{
     if(navigator.share){await navigator.share({title:'Xadrez 2D',text:texto,url:linkConvite});}
-    else{await navigator.clipboard.writeText(texto);document.getElementById('sala').textContent='✅ Convite copiado! Manda pra quem vai jogar e entra pelo mesmo link.';}
+    else{await navigator.clipboard.writeText(texto);document.getElementById('sala').textContent=' Convite copiado! Manda pra quem vai jogar e entra pelo mesmo link.';}
   }catch(e){}
 };
 function entrarNaSala(codigo){
@@ -521,7 +565,7 @@ function entrarNaSala(codigo){
       if(e.type==='unavailable-id'){
         peer=new Peer();
         peer.on('open',()=>prepararConexao(peer.connect('xadrez3d-caua-'+codigo.toLowerCase()),false));
-      }else document.getElementById('sala').textContent='⚠️ Erro ao entrar: '+e.type;
+      }else document.getElementById('sala').textContent=' Erro ao entrar: '+e.type;
     });
   });
 }
@@ -530,14 +574,14 @@ const salaDoLink=new URLSearchParams(location.search).get('sala');
 if(salaDoLink){
   document.getElementById('codigoSala').value=salaDoLink.toUpperCase();
   document.querySelector('aside').classList.add('aberto');
-  document.getElementById('menuBtn').textContent='✕';
+  document.getElementById('menuBtn').textContent='';
   entrarNaSala(salaDoLink);
 }
 document.getElementById('telaCheia').onclick=()=>{
   if(document.fullscreenElement)document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(()=>{});
   document.querySelector('aside').classList.remove('aberto');
-  document.getElementById('menuBtn').textContent='☰';
+  document.getElementById('menuBtn').textContent='';
 };
 document.getElementById('configBtn').onclick=()=>{
   fecharPaineis('config');
@@ -547,21 +591,21 @@ document.getElementById('configBtn').onclick=()=>{
 function pedirReinicio(){
   if(modo==='online'&&conexao&&conexao.open){
     conexao.send({tipo:'pedido-reinicio'});
-    document.getElementById('sala').textContent='🔄 Pedido de recomeço enviado. Aguardando o oponente concordar…';
+    document.getElementById('sala').textContent=' Pedido de recomeço enviado. Aguardando o oponente concordar…';
   }else novoJogo();
 }
 document.getElementById('aceitarReinicio').onclick=()=>{
   document.getElementById('consentimento').style.display='none';
   if(conexao&&conexao.open)conexao.send({tipo:'reinicio-aceito'});
   novoJogo();
-  document.getElementById('sala').textContent='🔄 Partida recomeçada!';
+  document.getElementById('sala').textContent=' Partida recomeçada!';
 };
 document.getElementById('recusarReinicio').onclick=()=>{
   document.getElementById('consentimento').style.display='none';
   if(conexao&&conexao.open)conexao.send({tipo:'reinicio-recusado'});
 };
 function fecharPaineis(exceto){
-  if(exceto!=='menu'){document.querySelector('aside').classList.remove('aberto');document.getElementById('menuBtn').textContent='☰';}
+  if(exceto!=='menu'){document.querySelector('aside').classList.remove('aberto');document.getElementById('menuBtn').textContent='';}
   if(exceto!=='config'){const c=document.getElementById('config');c.classList.remove('aberto');c.style.display='';}
   if(exceto!=='info')document.getElementById('info').style.display='none';
 }
@@ -574,7 +618,7 @@ document.getElementById('infoBtn').onclick=()=>{
 document.getElementById('menuBtn').onclick=()=>{
   fecharPaineis('menu');
   const a=document.querySelector('aside');a.classList.toggle('aberto');
-  document.getElementById('menuBtn').textContent=a.classList.contains('aberto')?'✕':'☰';
+  document.getElementById('menuBtn').textContent=a.classList.contains('aberto')?'':'';
 };
 novoJogo();
 (function loop(){desenhar();requestAnimationFrame(loop)})();
