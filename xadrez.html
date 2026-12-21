@@ -6,7 +6,7 @@
 <title>Xadrez 2D Multiplayer</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:linear-gradient(180deg,#241a10,#0d0805);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px}
+  body{background:radial-gradient(1200px 800px at 50% -10%,#3a2a1a 0%,#241a12 55%,#171008 100%);color:#fff;font-family:Arial,sans-serif;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:14px}
   h1{color:#f2c14e;margin:6px 0;text-shadow:0 2px 8px #000}
   #status{font-size:18px;margin:8px 0;min-height:24px;text-align:center}
   canvas{border:5px solid #3d2b16;border-radius:12px;max-width:96vw;height:auto;touch-action:none;box-shadow:0 16px 36px rgba(0,0,0,.65);cursor:pointer}
@@ -87,6 +87,20 @@
   box-shadow:0 24px 60px rgba(0,0,0,.45);line-height:1.55;font-size:15px}
   #info h2{color:#ffc94d;margin-bottom:10px}
   #info p{margin-bottom:10px}
+
+  /* acabamento estilo Chess.com */
+  body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif;color:#f3e2c2}
+  canvas{border-radius:10px;box-shadow:0 24px 60px rgba(0,0,0,.75),0 4px 14px rgba(0,0,0,.5)}
+  .barra{background:rgba(36,26,18,.85);border:1px solid rgba(242,193,78,.25);border-radius:12px;
+    padding:6px 14px;backdrop-filter:blur(6px)}
+  button{border-radius:12px;transition:transform .12s ease,filter .12s ease;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  button:active{transform:scale(.96)}
+  button:hover{filter:brightness(1.08)}
+  aside{border-radius:20px;border-color:rgba(242,193,78,.3)}
+  #jogos{border-color:rgba(242,193,78,.35);box-shadow:0 10px 28px rgba(0,0,0,.55)}
+  #status{font-weight:700;letter-spacing:.2px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+  input{border-radius:12px;background:#171008;color:#f3e2c2}
+  select{border-radius:12px;background:#171008;color:#f3e2c2;border:1px solid rgba(242,193,78,.35);padding:10px}
 </style>
 </head>
 <body>
@@ -361,7 +375,7 @@ function desenhar(){
   const fundo=ctx.createLinearGradient(0,0,800,800);fundo.addColorStop(0,'#8a5a33');fundo.addColorStop(1,'#5f3c1e');
   ctx.fillStyle=fundo;ctx.fillRect(0,0,800,800);
   for(let y=0;y<8;y++)for(let x=0;x<8;x++){
-    let cor=(x+y)%2?'#b07a4a':'#f3e2c2';
+    let cor=(x+y)%2?'#a9743f':'#f0d9b5';
     if(ultimoMov&&((ultimoMov[0]===x&&ultimoMov[1]===y)||(ultimoMov[2]===x&&ultimoMov[3]===y)))cor='#d9b84a';
     if(selecionada&&selecionada[0]===x&&selecionada[1]===y)cor='#f6c453';
     ctx.fillStyle=cor;ctx.fillRect(MARGEM+VX(x)*CASA,MARGEM+VY(y)*CASA,CASA,CASA);
